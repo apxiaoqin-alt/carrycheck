@@ -181,12 +181,15 @@ export function extract(text, kind) {
         } else dynamic('js:importScripts', at);
         scriptArgAt = peek(1) === ',' ? queue[2]?.at : undefined;
       }
-      if (prev === '.' && t === 'src' && peek(1) === '=' && peek(2) === 'literal'
-          && queue[2].end !== undefined) {
+      if (prev === '.' && t === 'src' && peek(1) === '=' && peek(2) !== '=') {
         const a = queue[2], after = queue[3];
-        const complete = !after || /^[,;)\]}]$/.test(after.t) ||
-          (/^\w/.test(after.t) && /[\n\r]/.test(s.slice(a.end + 1, after.at)));
+        const literal = a?.t === 'literal' && a.end !== undefined;
+        const complete = literal && (!after || /^[,;)\]}]$/.test(after.t) ||
+          (/^\w/.test(after.t) && /[\n\r]/.test(s.slice(a.end + 1, after.at))));
+        // A nested new URL(..., import.meta.url) is traced by the URL rule below.
+        const moduleURL = peek(2) === 'new' && peek(3) === 'URL' && peek(4) === '(' && moduleBase(6);
         if (complete) add(decodeJS(s.slice(a.at + 1, a.end)), offset + a.at, 'js:src');
+        else if (!moduleURL) dynamic('js:src', at);
       }
       if ((t === 'import' || t === 'from') && prev !== '.' && queue[1]?.end !== undefined) {
         via = 'js:import';

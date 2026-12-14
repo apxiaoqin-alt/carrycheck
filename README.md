@@ -8,6 +8,8 @@ A campus viewer can load fine on the author's laptop while its textures live out
 
 ## Try it in a browser
 
+**Download the standalone app.** Sign in to GitHub and open the [CarryCheck workflow](https://github.com/apxiaoqin-alt/carrycheck/actions/workflows/ci.yml). Select a successful run on `main`, then download `carrycheck-offline` from **Artifacts**. Extract it and open `CarryCheck.html`. The archive also includes a sample report and the campus demo.
+
 The core and CLI need Node.js 20+ and no third-party packages. From the project root run the following command once.
 
 ```sh

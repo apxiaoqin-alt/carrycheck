@@ -53,3 +53,25 @@ test('report payload serialization remains inert and reversible', async()=>{
   assert.equal(JSON.parse(raw).report.message,message)
   assert.equal(await build(), await build())
 })
+test('entry paths accept dot-relative forms and reject paths outside the build',()=>{
+  for (const entry of ['./index.html','.\\index.html','styles/../index.html']) {
+    const run=cli(sample,'--entry',entry,'--strict','--json')
+    assert.equal(run.status,0,run.stderr)
+    assert.equal(JSON.parse(run.stdout).entry,'index.html')
+  }
+  for (const entry of ['../index.html','/index.html','C:\\index.html']) {
+    assert.equal(cli(sample,'--entry',entry).status,2)
+  }
+})
+test('computed image assignments stop strict audits and incomplete archives',async t=>{
+  const root=await tmp(t)
+  const dest=join(root,'incomplete.zip')
+  await writeFile(join(root,'index.html'),'<script>image.src = "./img/" + theme + ".png"</script>')
+  const run=cli(root,'--json','--pack',dest)
+  assert.equal(run.status,1)
+  const [issue]=JSON.parse(run.stdout).issues
+  assert.equal(issue.code,'DYNAMIC')
+  assert.equal(issue.target,'js:src')
+  assert.equal(cli(root,'--strict').status,1)
+  await assert.rejects(access(dest))
+})

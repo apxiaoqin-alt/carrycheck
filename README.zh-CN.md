@@ -6,6 +6,8 @@
 
 ## 先用示例走一遍
 
+**直接下载成品**。登录 GitHub，打开 [CarryCheck 构建记录](https://github.com/apxiaoqin-alt/carrycheck/actions/workflows/ci.yml)。选择 `main` 分支最近一次通过的任务，在页面下方的 **Artifacts** 下载 `carrycheck-offline`。解压后打开 `CarryCheck.html`。压缩包还包含示例报告和校园演示包。
+
 如果已下载 `CarryCheck.html`，用桌面版浏览器直接打开。从源码构建只需要 Node.js 20 及以上版本，在项目根目录执行以下命令。
 
 ```sh

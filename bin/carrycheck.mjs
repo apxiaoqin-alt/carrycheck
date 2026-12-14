@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { open, readdir, readFile, writeFile, stat, realpath } from 'node:fs/promises'
-import { join, relative, resolve, sep, isAbsolute } from 'node:path'
+import { join, relative, resolve, sep, isAbsolute, posix } from 'node:path'
 import { audit } from '../src/audit.mjs'
 import { makeZip } from '../src/zip.mjs'
 import { build } from '../scripts/build.mjs'
@@ -73,8 +73,13 @@ async function main() {
   if (v.help) { console.log(usage); return 0 }
   if (positionals.length > 1) throw new Error(usage.split('\n')[1])
   if (v.pack && v.report && resolve(v.pack) === resolve(v.report)) throw new Error('Output paths must be distinct')
+  const rawEntry = v.entry.replaceAll('\\','/')
+  const entry = posix.normalize(rawEntry)
+  if (/^(?:\/|[a-z]:)/i.test(rawEntry) || entry === '..' || entry.startsWith('../')) {
+    throw new Error('Entry must be a relative path inside the build directory')
+  }
   const files = await collect(await realpath(positionals[0] || '.'))
-  const result = await audit(files, {entry:v.entry.replaceAll('\\','/'), mode:v.mode})
+  const result = await audit(files, {entry, mode:v.mode})
   if (v.json) console.log(JSON.stringify(result,null,2))
   else {
     for (const i of result.issues) console.log(plain([i.level, i.code, i.source + ':' + i.line, i.via, '→', i.target,

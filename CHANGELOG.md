@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Warn on computed JavaScript `.src` assignments so a strict check or ZIP export catches potential missing images.
+- Accept dot-relative CLI and Action entries such as `./index.html` and `.\index.html`.
+
 ## 0.1.0 — initial build
 
 - Trace a single HTML entry through linked markup, styles, literal JavaScript references, SVG, JSON glTF and GLB 2.0 metadata.

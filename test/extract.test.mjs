@@ -104,6 +104,19 @@ test('resource loaders and nested URL constructors distinguish literal and runti
   assert.deepEqual(notes.map(n => [n.detail, n.line]), [['js:load', 1], ['js:fetch-url', 4]]);
 });
 
+test('computed src assignments warn once per source without treating comparisons as loads', () => {
+  for (const rhs of ['path', '"img/" + name', '`img/${name}.png`', 'chooseUrl(item)']) {
+    const result = extract('const img = new Image();\nimg.src = ' + rhs + ';\nimg.src = next;', 'js');
+    assert.deepEqual(result.refs, []);
+    assert.deepEqual(result.notes, [{code:'DYNAMIC', line:2, detail:'js:src'}]);
+  }
+  const js = 'if (img.src === other.src || img.src == text) img.src = "real.png";' +
+    ' icon.src = new URL("./icon.svg", import.meta.url).href;';
+  const {refs, notes} = extract(js, 'js');
+  assert.deepEqual(notes, []);
+  assert.deepEqual(refs.map(r=>r.url), ['real.png','./icon.svg']);
+});
+
 test('model-viewer URLs include previews and lighting but skip named environments', () => {
   const markup = '<model-viewer src="m.glb" poster="cover.jpg" environment-image="env.hdr"\n' +
     'skybox-image="sky.jpg" ios-src="phone.usdz"></model-viewer>\n' +
