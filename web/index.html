@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CarryCheck · 离线交付检查</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header>
+  <nav>
+    <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><path fill="#2463eb" d="M19 1 36 10 19 19 2 10Z"/><path fill="#1648cb" d="m2 14 15 8v15L2 29Z"/><path fill="#5aa7ff" d="m36 14-15 8v15l15-8Z"/><path d="m13 10 4 2 8-5" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.5" stroke-linecap="round"/></svg>CarryCheck</div>
+    <span class="version">v0.1.0</span>
+    <div class="grow"></div>
+    <span class="local"><i></i><span id="local"></span></span>
+    <button class="textbtn" id="guide"></button>
+    <button class="textbtn" id="lang"></button>
+  </nav>
+</header>
+<main>
+  <section class="hero" id="drop">
+    <div class="intro">
+      <h1 id="heading"></h1><p id="desc"></p>
+      <div class="actions">
+        <button class="primary" id="folder"></button>
+        <button class="light" id="file"></button>
+        <span id="drag"></span>
+      </div>
+    </div>
+    <svg viewBox="0 0 420 220" class="art" role="img" aria-label="HTML · CSS · 3D">
+      <defs>
+        <linearGradient id="plate" x2="0.9" y2="0.6"><stop stop-color="#69bcff"/><stop offset=".68" stop-color="#287bff"/><stop offset="1" stop-color="#2253ec"/></linearGradient>
+        <linearGradient id="sheet" x2="1" y2=".2"><stop stop-color="#fff"/><stop offset="1" stop-color="#cde4ff"/></linearGradient>
+        <pattern id="grid" width="62" height="31" patternUnits="userSpaceOnUse"><path d="M0 0 62 31M62 0 0 31" stroke="#8fbae5" fill="none" stroke-width=".65"/></pattern>
+        <radialGradient id="fade"><stop offset=".1" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+        <mask id="m"><rect width="100%" height="100%" fill="url(#fade)"/></mask>
+        <filter id="shade" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="8"/></filter>
+        <g id="card" stroke="#95befb" stroke-linejoin="round">
+          <path fill="#bad8ff" d="M-81-2Q-89 3-81 10L-8 47Q0 51 8 47L81 10Q89 3 81-2Z"/>
+          <path fill="url(#sheet)" d="M-81-5Q-89 0-81 5L-8 42Q0 46 8 42L81 5Q89 0 81-5L8-42Q0-46-8-42Z"/>
+        </g>
+      </defs>
+      <rect width="420" height="220" fill="url(#grid)" mask="url(#m)"/>
+      <g stroke="#6a9fec" stroke-width="1.4" stroke-dasharray="4 4" fill="none"><path d="M35 90 130 138 280 62 365 105 256 160M62 171l58-29M270 142l77 40"/></g>
+      <path d="m120 144 87 48 91-48-84-42Z" fill="#4680e0" opacity=".34" filter="url(#shade)"/>
+      <use href="#card" x="207" y="132"/><use href="#card" x="207" y="109"/>
+      <g transform="translate(207 82)">
+        <path fill="#164fdd" d="M-81-2Q-89 3-81 12L-8 49Q0 53 8 49L81 12Q89 3 81-2Z"/>
+        <path fill="url(#plate)" stroke="#69aafa" d="M-81-5Q-89 0-81 5L-8 42Q0 46 8 42L81 5Q89 0 81-5L8-42Q0-46-8-42Z"/>
+        <path d="m-23-5-15 8 20 6M20-10l18 6-16 9M-3-14 2 14" stroke="white" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="matrix(.95 .34 0 1 48 47)">
+        <rect width="51" height="52" rx="10" fill="#a3caff" x="-4" y="3"/><rect width="51" height="52" rx="10" fill="white" stroke="#b5d6ff"/>
+        <rect x="10" y="11" width="31" height="29" rx="4" fill="#e1f0ff"/><path d="m10 35 9-10 7 6 6-4 9 10v3H10Z" fill="#4187ff"/><circle cx="30" cy="20" r="4" fill="#65adff"/>
+      </g>
+      <g transform="matrix(.93 -.36 0 1 308 65)">
+        <rect width="61" height="37" rx="8" fill="#9bc1fb" x="3" y="4"/><rect width="61" height="37" rx="8" fill="white" stroke="#b4d4ff"/>
+        <text x="30" y="24" font-size="16" font-weight="700" fill="#2871ed" text-anchor="middle">CSS</text>
+      </g>
+      <g transform="translate(310 150)">
+        <path fill="#8cbcff" d="M-23 0v25L0 38V13Z"/><path fill="#397afb" d="M23 0v25L0 38V13Z"/><path fill="white" stroke="#9ac8ff" d="M0-13 23 0 0 13-23 0Z"/>
+      </g>
+      <g fill="#fff" stroke="#679efa" stroke-width="2"><circle cx="62" cy="171" r="3"/><circle cx="365" cy="105" r="3"/><circle cx="257" cy="29" r="3"/></g>
+    </svg>
+    <input type="file" id="pickFolder" webkitdirectory multiple hidden>
+    <input type="file" id="pickFile" accept=".html,.htm,.xhtml" hidden>
+  </section>
+  <div id="notice" role="status" hidden></div>
+  <div id="workspace"></div>
+  <footer><span id="foot"></span><button class="textbtn" id="reset"></button></footer>
+</main>
+<dialog id="help"><form method="dialog"><button aria-label="Close">×</button></form><div id="instructions"></div></dialog>
+<noscript>Enable JavaScript to use the local scanner.</noscript>
+<script id="payload" type="application/json">/* DATA */</script>
+<script>
+'use strict';
+/* SCRIPT */
+</script>
+</body>
+</html>

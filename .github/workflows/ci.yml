@@ -1,0 +1,54 @@
+name: Test CarryCheck
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: node --test
+      - run: node scripts/build.mjs
+      - uses: ./
+        with:
+          directory: examples/campus
+      - uses: ./
+        with:
+          directory: dist
+          entry: CarryCheck.html
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: node scripts/build.mjs
+      - run: python -m pip install "playwright>=1.48,<2"
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tools -v
+      - run: node bin/carrycheck.mjs examples/campus --strict --report dist/example-report.html --pack dist/campus.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: carrycheck-offline
+          path: dist/
+          if-no-files-found: error

@@ -1,0 +1,33 @@
+name: Incorrect audit result
+description: Report a missing dependency or unexpected warning with a minimal example
+title: "[Audit] "
+body:
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Delivery mode
+      options:
+        - Local file
+        - Static site
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CarryCheck version, OS and browser or Node version
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal files and steps
+      description: Paste a short example you have permission to share. Remove personal paths and secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: Include the issue code and reference line if available.
+    validations:
+      required: true

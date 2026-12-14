@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 — initial build
+
+- Trace a single HTML entry through linked markup, styles, literal JavaScript references, SVG, JSON glTF and GLB 2.0 metadata.
+- Inspect findings in a bilingual offline browser interface or a Node CLI. Export JSON and self-contained HTML reports.
+- Produce reproducible ZIP archives containing traced files. Refuse ambiguous paths and unresolved findings.
+- Emit GitHub Actions annotations and provide an optional offline Chromium first-load check.
+
+Known limitations include computed dependencies, navigation and opaque embedded payloads. See [coverage](docs/coverage.md) for details.

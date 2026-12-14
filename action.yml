@@ -1,0 +1,26 @@
+name: CarryCheck offline audit
+description: Check a built page and its assets without executing the page
+inputs:
+  directory:
+    description: Path to the build directory under the workspace
+    required: true
+  entry:
+    description: Entry HTML relative to the build directory
+    default: index.html
+  mode:
+    description: "Delivery mode (file or site)"
+    default: file
+  strict:
+    description: Fail on warnings too
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Trace dependencies
+      shell: bash
+      env:
+        CC_DIRECTORY: ${{ inputs.directory }}
+        CC_ENTRY: ${{ inputs.entry }}
+        CC_MODE: ${{ inputs.mode }}
+        CC_STRICT: ${{ inputs.strict }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action.mjs"
