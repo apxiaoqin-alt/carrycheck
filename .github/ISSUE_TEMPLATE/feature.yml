@@ -1,0 +1,28 @@
+name: Improvement / 改进建议
+description: Suggest a rule, feature, translation or documentation change. / 提出规则、功能、翻译或文档建议。
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 中文. This issue is public. Share only redacted examples. Keep private files, URLs and credentials out of screenshots and text.
+        中英文均可。反馈将公开显示，请仅提供脱敏的示例，截图与文字中不要包含私人文件、内部网址或凭据。
+        [Security concerns / 安全问题请私下报告](https://github.com/apxiaoqin-alt/carrycheck/blob/main/SECURITY.md)
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / 你想完成什么？
+      description: Describe a real workflow or a confusing phrase. / 描述实际使用场景，或指出让人困惑的文案。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would help? / 希望怎样改进？
+      description: Give one example of the desired result or suggest replacement wording. / 举一个理想结果的例子，或写出建议采用的文案。
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround, if any / 目前的替代办法（选填）

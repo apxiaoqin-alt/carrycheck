@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the current stable version from main if its tag is unused
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,10 +36,14 @@ jobs:
           entry: CarryCheck.html
   browser:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      checksum: ${{ steps.version.outputs.checksum }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -46,9 +55,110 @@ jobs:
       - run: python -m pip install "playwright>=1.48,<2"
       - run: python -m playwright install --with-deps chromium
       - run: python -m unittest discover -s tools -v
-      - run: node bin/carrycheck.mjs examples/campus --strict --report dist/example-report.html --pack dist/campus.zip
+      - name: Check the exact download files
+        run: |
+          node scripts/package-release.mjs
+          cmp dist/CarryCheck.html dist/release/CarryCheck.html
+          cd dist/release
+          sha256sum --check SHA256SUMS.txt
+          unzip -t CarryCheck-offline.zip
+          unzip -p CarryCheck-offline.zip CarryCheck.html | cmp - CarryCheck.html
+          unzip -p CarryCheck-offline.zip campus.zip > ../campus.zip
+          unzip -t ../campus.zip
+      - name: Select stable version bumps on main
+        id: version
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          MANUAL: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            previous=$(git show HEAD^:package.json | jq -r .version)
+            [[ "$version" != "$previous" ]] || exit 0
+            [[ "$(printf '%s\n' "$version" "$previous" | sort -V | tail -1)" == "$version" ]] || exit 0
+          elif [[ "$MANUAL" != "true" ]]; then
+            exit 0
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "checksum=$(sha256sum dist/release/SHA256SUMS.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: carrycheck-offline
-          path: dist/
+          path: |
+            dist/release/CarryCheck.html
+            dist/release/CarryCheck-offline.zip
+            dist/release/SHA256SUMS.txt
           if-no-files-found: error
+  publish:
+    needs: [core, browser]
+    if: >-
+      github.repository == 'apxiaoqin-alt/carrycheck' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.browser.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: carrycheck-public-release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: carrycheck-offline
+          path: files
+      - name: Publish only the tested assets for the current main commit
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.browser.outputs.tag }}
+          MANIFEST_SHA: ${{ needs.browser.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$MANIFEST_SHA" =~ ^[a-f0-9]{64}$ ]]
+          echo "$MANIFEST_SHA  SHA256SUMS.txt" | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+          repo="$GITHUB_REPOSITORY"
+          [[ "$(gh api "repos/$repo/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
+          refs=$(gh api "repos/$repo/git/matching-refs/tags/$TAG")
+          if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<<"$refs" > /dev/null; then
+            [[ "$(gh api "repos/$repo/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+            [[ "$(gh release view "$TAG" --repo "$repo" --json isDraft --jq .isDraft)" == "false" ]]
+            echo 'Existing published version matches this commit. Checking the public files again.'
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          **[Download CarryCheck.html](https://github.com/apxiaoqin-alt/carrycheck/releases/download/TAG_NAME/CarryCheck.html)** · **[完整离线包 / Offline kit](https://github.com/apxiaoqin-alt/carrycheck/releases/download/TAG_NAME/CarryCheck-offline.zip)**
+
+          免登录下载，双击 HTML 即可运行。完整包另含校园示例、检查报告和中英文使用说明。
+          Open the HTML in a desktop browser. No account or installation required. The ZIP also includes the campus example, report and quick start.
+
+          [Changes](https://github.com/apxiaoqin-alt/carrycheck/blob/TAG_NAME/CHANGELOG.md) · [参与贡献](https://github.com/apxiaoqin-alt/carrycheck/blob/TAG_NAME/CONTRIBUTING.zh-CN.md) · [Give feedback](https://github.com/apxiaoqin-alt/carrycheck/issues/new/choose)
+          NOTES
+          sed -i "s/TAG_NAME/$TAG/g" "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" CarryCheck.html CarryCheck-offline.zip SHA256SUMS.txt \
+            --repo "$repo" --target "$GITHUB_SHA" --latest \
+            --title "CarryCheck $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          [[ "$(gh api "repos/$repo/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+  anonymous-download:
+    needs: [browser, publish]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check public links without a token, cookies or checkout
+        env:
+          TAG: ${{ needs.browser.outputs.tag }}
+          MANIFEST_SHA: ${{ needs.browser.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases"
+          for url in "$base/download/$TAG" "$base/latest/download"; do
+            for file in SHA256SUMS.txt CarryCheck.html CarryCheck-offline.zip; do
+              curl -q --fail --silent --show-error --location --proto '=https' \
+                --max-time 45 --retry 4 --retry-all-errors --retry-delay 5 "$url/$file" -o "$file"
+            done
+            echo "$MANIFEST_SHA  SHA256SUMS.txt" | sha256sum --check
+            sha256sum --check SHA256SUMS.txt
+            unzip -p CarryCheck-offline.zip CarryCheck.html | cmp - CarryCheck.html
+            echo "Verified $url"
+          done

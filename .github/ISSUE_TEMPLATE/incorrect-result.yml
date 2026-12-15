@@ -1,33 +1,46 @@
-name: Incorrect audit result
-description: Report a missing dependency or unexpected warning with a minimal example
+name: Incorrect result / 误报或漏报
+description: A resource was missed or flagged incorrectly. / 文件漏检或被错误标记。
 title: "[Audit] "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 中文. This issue is public. Share only redacted examples. Keep private files, URLs and credentials out of screenshots and text.
+        中英文均可。反馈将公开显示，请仅提供脱敏的示例，截图与文字中不要包含私人文件、内部网址或凭据。
+        [Security concerns / 安全问题请私下报告](https://github.com/apxiaoqin-alt/carrycheck/blob/main/SECURITY.md)
   - type: dropdown
     id: mode
     attributes:
-      label: Delivery mode
+      label: Delivery mode / 交付方式
       options:
-        - Local file
-        - Static site
+        - File / 双击打开
+        - Site / 静态站点
+        - Both / 两者都有
+        - Unsure / 不确定
     validations:
       required: true
   - type: input
-    id: version
+    id: environment
     attributes:
-      label: CarryCheck version, OS and browser or Node version
+      label: Environment / 使用环境
+      description: CarryCheck version, OS and browser or Node version if known. / 请填写已知的工具版本、系统及浏览器或 Node 版本。
+      placeholder: CarryCheck x.y.z, Windows 11, Chrome
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
-      label: Minimal files and steps
-      description: Paste a short example you have permission to share. Remove personal paths and secrets.
+      label: Smallest example / 最小复现示例
+      description: List the entry page, relevant files and steps. A short description works too. / 说明入口、相关文件和操作步骤，也可以只用文字描述。
+      placeholder: |
+        index.html loads styles/view.css. The CSS references ../images/cover.png.
+        入口页引用 styles/view.css，样式表引用 ../images/cover.png。
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
-      label: Expected and actual results
-      description: Include the issue code and reference line if available.
+      label: Expected and actual findings / 预期与实际检查结果
+      description: Include the issue code, filename or line if available. / 如有错误代码、文件名或行号，请一并说明。
     validations:
       required: true

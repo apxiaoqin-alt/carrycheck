@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+- Download a standalone HTML app or an offline kit from public Releases without a GitHub account. Both come with SHA-256 checksums.
+- Open the bilingual community panel to report incorrect findings, report app bugs, propose features or save a local Markdown draft.
+- Help newcomers contribute through bilingual issue forms, contribution guides and small reproducible examples.
 
 - Warn on computed JavaScript `.src` assignments so a strict check or ZIP export catches potential missing images.
 - Accept dot-relative CLI and Action entries such as `./index.html` and `.\index.html`.

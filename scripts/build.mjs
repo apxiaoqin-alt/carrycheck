@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 const read = async path => (await readFile(new URL('../' + path, import.meta.url), 'utf8')).replaceAll('\r\n','\n')
-async function fixture() {
+export async function fixture() {
   // Explicit allowlist: unrelated local files must never be embedded in reports.
   const names = ['index.html','assets/campus.svg','assets/mark.svg','scripts/walk.js','styles/view.css','notes.txt']
   const files = {}

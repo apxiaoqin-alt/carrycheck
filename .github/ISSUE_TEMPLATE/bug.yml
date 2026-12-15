@@ -1,0 +1,44 @@
+name: Tool failure / 工具故障
+description: Opening, scanning, exporting or running commands failed. / 打开、扫描、导出或执行命令时遇到问题。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 中文. This issue is public. Share only redacted examples. Keep private files, URLs and credentials out of screenshots and text.
+        中英文均可。反馈将公开显示，请仅提供脱敏的示例，截图与文字中不要包含私人文件、内部网址或凭据。
+        [Security concerns / 安全问题请私下报告](https://github.com/apxiaoqin-alt/carrycheck/blob/main/SECURITY.md)
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where did it fail? / 在哪一步出错？
+      options:
+        - Download or launch / 下载或打开
+        - Scan or interface / 扫描或界面
+        - ZIP or report export / 打包或导出报告
+        - CLI or GitHub Actions / 命令行或自动检查
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / 使用环境
+      description: CarryCheck version, OS and browser or Node version if known. / 请填写已知的工具版本、系统及浏览器或 Node 版本。
+      placeholder: CarryCheck x.y.z, Windows 11, Chrome
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Which button or command did you use? Does it happen with the built-in demo? / 使用了哪个按钮或命令？内置示例也会出现吗？
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior / 预期与实际表现
+      description: A short, redacted error message helps. / 如有报错，可附上脱敏后的简短错误信息。
+    validations:
+      required: true

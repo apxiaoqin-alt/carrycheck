@@ -1,23 +1,26 @@
 # CarryCheck · 离线网页交付检查
 
-[English](README.md) · [识别范围](docs/coverage.md) · [贡献指南](CONTRIBUTING.md) · [MIT 许可](LICENSE)
+[English](README.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [识别范围](docs/coverage.md) · [MIT 许可](LICENSE)
 
-把交互报告、课程页面或 Three.js 漫游发给别人之前，先检查网页依赖的文件是否都在交付目录里。工具会显示引用路径、文件名、行号和修改建议。比如模型丢了一张贴图，可以从入口页追到脚本、glTF 模型和贴图地址。
+发送交互报告、课程页面或 Three.js 漫游前，检查交付目录里是否缺少资源。CarryCheck 会沿着引用找到出错的文件和行号，提醒你哪些路径换台电脑就可能失效。
 
-## 先用示例走一遍
+**[免登录下载单文件版](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck.html)** · **[完整离线体验包](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck-offline.zip)** · [SHA-256 校验值](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/SHA256SUMS.txt) · [全部版本](https://github.com/apxiaoqin-alt/carrycheck/releases)
 
-**直接下载成品**。登录 GitHub，打开 [CarryCheck 构建记录](https://github.com/apxiaoqin-alt/carrycheck/actions/workflows/ci.yml)。选择 `main` 分支最近一次通过的任务，在页面下方的 **Artifacts** 下载 `carrycheck-offline`。解压后打开 `CarryCheck.html`。压缩包还包含示例报告和校园演示包。
+下载后双击 `CarryCheck.html` 即可使用，无需账号、安装软件或启动服务器。选择 ZIP 的用户请先解压。完整包还包含校园示例、检查报告和中英文入门说明。检查过程只在本机进行。
 
-如果已下载 `CarryCheck.html`，用桌面版浏览器直接打开。从源码构建只需要 Node.js 20 及以上版本，在项目根目录执行以下命令。
+## 一分钟体验
 
-```sh
-node scripts/build.mjs
-```
+1. 打开内置示例，点击“找不到文件”，从入口页追踪到样式表和缺失的背景图。
+2. 点击“查看修复后”，再点“打包 ZIP”。这个按钮只切换示例，不会修改你的项目。
+3. 解压并打开 `index.html`，试试切换白昼和黄昏。包内只有页面用到的 5 个文件，未被引用的笔记保留在原目录。
 
-1. 打开 `dist/CarryCheck.html`。内置的虚构校园示例有三处错误，分别是外网样式、图标大小写不符、背景图缺失。
-2. 点击第三条问题。右侧会显示哪个样式表引用了缺失的图片及其所在行。
-3. 点击“查看修复后”，切换到已修正的示例。此按钮仅切换示例，原始项目不会被修改。
-4. 点击“打包 ZIP”，解压后打开 `index.html`，可切换白昼和黄昏。包内含 5 个文件，未被引用的 `notes.txt` 会留在原目录。
+## 反馈与贡献
+
+[检查误报或漏报](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=incorrect-result.yml) · [工具故障](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=bug.yml) · [改进建议](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=feature.yml)
+
+暂时没有 GitHub 账号，也可以在工具内点“反馈与贡献”，下载 Markdown 反馈模板，离线填写。模板只预填版本和检查模式。公开提交 Issue 或 Pull Request 时需要登录 GitHub，请先移除私人路径、网址和文件内容。
+
+第一次参与可以从复现一个问题、补充示例或改进翻译开始。参阅[中文贡献指南](CONTRIBUTING.zh-CN.md)，也可[浏览已有反馈](https://github.com/apxiaoqin-alt/carrycheck/issues)。涉及安全问题请按[私下报告指引](SECURITY.md)处理。
 
 ## 用自己的项目
 
@@ -30,7 +33,9 @@ node scripts/build.mjs
 
 扫描时不会联网或执行被检查的脚本。按提示修改源文件后，请重新选取目录。JSON 报告保留资源路径，分享前请检查敏感信息。只有错误和需复核项均为零时才能导出 ZIP。压缩包采用无压缩存储，上限含文件头共 256 MiB。
 
-## 命令行和自动检查
+## 源码构建、命令行和自动检查
+
+源码构建需要 Node.js 20 或以上版本。运行 `node scripts/build.mjs` 生成 `dist/CarryCheck.html`。打包和发布流程见[发布指南](docs/releases.md)。
 
 ```sh
 node bin/carrycheck.mjs examples/campus --strict

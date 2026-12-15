@@ -4,6 +4,8 @@ const glyphs = {
   folder:'M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z M2 10h20',
   file:'M14 2H5v20h14V7z M14 2v6h5 M9 13l-2 2 2 2 M14 13l2 2-2 2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3 M12 17h.01',
+  feedback:'M7 18 3 22V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7Z M8 8h8 M8 13h5',
+  external:'M6 18 18 6 M7 6h11v11',
   check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3 3 7-7',
   alert:'M12 9v4 M12 17h.01 M10.2 4 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.8 4a2.1 2.1 0 0 0-3.6 0Z',
   zip:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5v4',
@@ -57,15 +59,56 @@ function shell() {
   $('drag').textContent = t('或拖放到这里','or drop here')
   $('local').textContent = t('仅在本机处理','Processed locally')
   $('guide').innerHTML = icon('help')+t('使用说明','Guide')
+  $('feedback').innerHTML = icon('feedback')+t('反馈<span>与贡献</span>','Feedback')
+  for (const button of document.querySelectorAll('dialog form button')) button.setAttribute('aria-label',t('关闭','Close'))
   $('lang').innerHTML = icon('globe')+t('EN','中文')
   $('foot').textContent = t('静态检查不会执行你的脚本。打包后请在目标设备上断网试用。','Scripts stay inert during analysis. Test the final bundle offline on the target device.')
   $('reset').innerHTML = icon('undo') + t('重置示例','Reset demo')
-  $('instructions').innerHTML = '<h2>'+t('使用说明','Quick guide')+'</h2>'+[
+  $('instructions').innerHTML = '<h2 id="guideTitle">'+t('使用说明','Quick guide')+'</h2>'+[
     [t('1 · 选择交付目录','1 · Select the build folder'),t('选中 HTML 和所有资源所在的目录，再选择入口。单文件模式只适合资源已内嵌的页面。所有内容留在浏览器中，不会上传。','Include all assets and select your entry page. Single-file mode only sees one HTML file. Nothing is uploaded.')],
     [t('2 · 选择打开方式','2 · Select a delivery mode'),t('双击打开会检查本地文件的路径和加载限制。静态站点假设所选目录部署在站点根路径 /。','File mode checks double-click delivery. Site mode assumes deployment at the origin root /.')],
     [t('3 · 复核和打包','3 · Review and pack'),t('修复源文件后重新选择目录。没有错误和警告时可打包已追踪的资源，ZIP 上限 256 MiB。报告包含路径，分享前请检查。','Reselect the folder after editing. With no issues, export traced files up to 256 MiB as ZIP. Review paths before sharing reports.')],
     [t('检查范围','Limitations'),t('普通超链接、动态拼接、内嵌 data 内容和部分框架加载逻辑可能未被追踪。多页面网站请逐个检查入口。隐藏文件和 node_modules 会跳过。','Navigation links, computed URLs, data payloads and some framework loaders may be missed. Audit each entry separately. Hidden paths and node_modules are skipped.')]
   ].map(([a,b])=>'<b>'+a+'</b><p>'+b+'</p>').join('')
+}
+function openFeedback() {
+  $('feedbackTitle').textContent=t('反馈与贡献','Feedback & contributions')
+  $('feedbackPrivacy').textContent=t(
+    '点击链接才会在新标签页打开 GitHub。提交公开反馈需要登录。不会自动上传文件或发送报告。',
+    'Links open GitHub in a new tab. Sign in to post publicly. CarryCheck never sends your files or report.')
+  // Only these fixed destinations can leave the page. Keep report data out of links.
+  const repo='https://github.com/apxiaoqin-alt/carrycheck/'
+  const form='issues/new?template='
+  const links=[
+    [form+'incorrect-result.yml',t('检查结果有误','Report an incorrect result'),t('误报、漏报或引用路径有误','False positives, missed files or incorrect paths')],
+    [form+'bug.yml',t('工具故障','Report a bug'),t('页面、命令行或 ZIP 打包异常','Problems with the app, CLI or ZIP export')],
+    [form+'feature.yml',t('建议新功能','Suggest a feature'),t('说说你希望支持的交付场景','Describe what you want to deliver')],
+    ['blob/main/'+t('CONTRIBUTING.zh-CN.md','CONTRIBUTING.md'),t('首次贡献指南','First contribution guide'),t('从补充测试、文档或示例开始','Start with a test, documentation or an example')]
+  ]
+  $('feedbackLinks').innerHTML=links.map(([path,title,summary])=>
+    '<a href="'+repo+path+'" target="_blank" rel="noopener noreferrer"><span><strong>'+title+
+    '</strong><small>'+summary+'</small></span>'+icon('external')+'</a>').join('')
+  $('draftTitle').textContent=t('离线或没有 GitHub 账号？','Offline or without a GitHub account?')
+  $('draftPrivacy').textContent=t(
+    '下载后在本地填写，模板只预填版本和检查模式。',
+    'Write locally. Only the version and delivery mode are filled in.')
+  $('draftDownload').innerHTML=icon('down')+t('下载反馈模板 (.md)','Download template (.md)')
+  $('feedbackDialog').showModal()
+  $('feedbackDialog').scrollTop=0
+}
+function downloadDraft() {
+  const draft=[
+    '# CarryCheck '+t('反馈','feedback'),
+    '> '+t('分享前请删除个人路径、密钥和非公开内容。','Remove personal paths, secrets and private content before sharing.'),
+    '- '+t('版本','Version')+' · '+$('version').textContent+'\n- '+t('检查模式','Delivery mode')+' · '+(mode==='site'?'site':'file'),
+    '## '+t('问题或功能建议','Issue or feature request'),
+    '## '+t('操作系统与浏览器或 Node 版本','OS and browser or Node version'),
+    '## '+t('最小示例与复现步骤','Minimal example and steps to reproduce'),
+    '## '+t('实际结果和问题代码（如有）','Actual result and issue code, if applicable'),
+    '## '+t('预期结果或希望支持的场景','Expected result or desired workflow'),
+    ''
+  ].join('\n\n')
+  save(new Blob([draft],{type:'text/markdown;charset=utf-8'}),'carrycheck-feedback.md')
 }
 const isSample = () => source === 'broken' || source === 'fixed'
 function demo(fixed) {
@@ -179,7 +222,9 @@ function detail() {
   const pathHtml=points.map((q,i)=>'<div class="pathRow '+(i===points.length-1?'end '+(it.level||'success'):'')+'"><i></i><span class="mono">'+esc(q.name)+'</span><small>'+esc(q.info)+'</small></div>').join('')
   $('detail').innerHTML='<h3>'+icon('path')+t('引用路径','Reference path')+(finding?'<code>'+esc(it.code)+'</code>':'')+'</h3><div>'+pathHtml+'</div>'+
     '<div class="fix"><b>'+ (finding?t('修复建议','Suggested fix'):t('文件详情','Details'))+'</b>'+esc(info)+(it.hint?'<code>'+esc(it.hint)+'</code>':'')+
-    (tab==='files'?'<code>'+fmt(it.size)+' · '+result.edges.filter(e=>e.target===it.path).length+t(' 处引用',' incoming links')+'</code>':'')+'</div>'
+    (tab==='files'?'<code>'+fmt(it.size)+' · '+result.edges.filter(e=>e.target===it.path).length+t(' 处引用',' incoming links')+'</code>':'')+'</div>'+
+    (finding?'<button id="dispute" class="textbtn" aria-haspopup="dialog" aria-controls="feedbackDialog">'+icon('feedback')+t('检查结果有误？','Incorrect result?')+'</button>':'')
+  if (finding) $('dispute').onclick=openFeedback
 }
 function save(blob,name) {
   const a=document.createElement('a')
@@ -237,6 +282,8 @@ document.ondrop=async e=>{
 }
 $('lang').onclick=()=>{zh=!zh;shell();render()}
 $('guide').onclick=()=>$('help').showModal()
+$('feedback').onclick=openFeedback
+$('draftDownload').onclick=downloadDraft
 $('reset').onclick=()=>{mode='file';demo(false)}
 shell()
 if (payload.report) {

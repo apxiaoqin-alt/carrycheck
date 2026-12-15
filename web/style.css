@@ -4,7 +4,7 @@ body,h1,h2,h3,p{margin:0}
 button,select{font:inherit;color:inherit;border:1px solid #d7e0ed;background:white;cursor:pointer;padding:0 14px;height:37px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;font-size:13px;font-weight:550;transition:background .15s,border-color .15s}
 button svg,.icon{width:17px;height:17px;flex-shrink:0}
 button:hover:not(:disabled){border-color:#9cbbf1;background:#f1f6ff;color:#174ebb}
-button:focus-visible,select:focus-visible{outline:3px solid #92baff;outline-offset:2px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #92baff;outline-offset:2px}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--blue);color:white;border-color:#1957d7;box-shadow:0 3px 8px #195ae421}
 .primary:hover:not(:disabled){background:#184fc7;border-color:#1746b8;color:white}
@@ -20,6 +20,9 @@ nav{height:68px;gap:12px}
 .local{gap:8px;font-size:12px;color:#486380;padding-right:14px;border-right:1px solid var(--line)}
 .local i{border-radius:50%;background:#22b184;height:7px;width:7px;box-shadow:0 0 0 4px #e9f9f4}
 #lang{border-color:var(--line);height:32px}
+#feedback{gap:0}
+#feedback svg{margin-right:7px}
+#dispute{color:#255bb9;margin-top:9px}
 .hero{margin-top:26px;position:relative;border:1px solid #d2e3ff;background:linear-gradient(105deg,#f1f7ff,#e0eeff 83%,#e8f2ff);border-radius:18px;display:flex;align-items:center;overflow:hidden;min-height:220px}
 .intro{padding:30px 36px;position:relative;z-index:1;width:68%}
 h1{font-size:32px;line-height:1.25;letter-spacing:-1px}
@@ -89,11 +92,24 @@ footer{justify-content:space-between;font-size:12px;color:var(--sub);margin:15px
 footer button{flex-shrink:0}
 dialog{border:1px solid var(--line);border-radius:16px;color:var(--ink);max-width:min(490px,92vw);padding:25px 30px;box-shadow:0 22px 100px #0f1c3938}
 dialog::backdrop{background:#162d564d}
-dialog button{float:right;width:32px;height:32px;font-size:22px;font-weight:400}
+dialog form button{float:right;width:32px;height:32px;font-size:22px;font-weight:400;margin-left:10px}
 dialog b{display:block;margin-top:18px}
 dialog p{margin:6px 0;color:#4d627f;line-height:1.7}
+#feedbackDialog{width:500px;max-width:92vw;max-height:90vh;overscroll-behavior:contain}
+#feedbackDialog p{font-size:13px}
+#feedbackLinks{margin:14px 0 18px;border-block:1px solid var(--line)}
+#feedbackLinks a{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--blue);padding:11px 4px;text-decoration:none}
+#feedbackLinks a+a{border-top:1px solid var(--line)}
+#feedbackLinks a:hover{background:#f5f8ff}
+#feedbackLinks a:hover strong{text-decoration:underline}
+#feedbackLinks small{display:block;font-size:12px;color:#516580;margin-top:2px}
+.draft{padding:15px 17px;background:#eff5ff;border-radius:10px}
+.draft h3{font-size:14px}
+.draft button{margin-top:5px;color:#214fa4;min-height:37px;height:auto;padding:7px 12px}
 @media(max-width:990px){.summary{gap:16px}.metrics{gap:14px}.stat{padding-left:15px}.intro{padding:26px}.actions span{display:none}.hero{min-height:202px}.summary{padding:18px}.bar{gap:9px}.split{grid-template-columns:54% 46%}}
 @media(max-width:760px){.version,.local,.art{display:none}.intro{width:100%;padding:24px 20px}.hero{min-height:0;margin-top:18px}h1{font-size:26px}.intro p{margin:10px 0 18px}.actions button{font-size:13px;height:39px;padding:0 12px}.bar{margin-top:20px}.bar h2{font-size:18px}.bar select{max-width:90%}.split{display:flex;flex-direction:column}.records{border:none;border-bottom:1px solid var(--line)}.row{padding:13px 14px;gap:10px}.detail{padding:18px}.tabs{gap:15px;padding:0 15px}.tabs button{height:45px}.metrics{margin-right:auto}.stat:first-child{border-left:0;padding-left:0}.signal{flex-basis:100%}.summary .sub{font-size:12px}.summary{padding:16px}.brand{font-size:19px;gap:6px}.brand svg{width:26px}nav{height:58px;gap:6px}.switch button{font-size:12px;padding:0 10px}footer{align-items:flex-start}.exports button{padding:0 10px}.actions{gap:7px}}
 @media(max-width:400px){#guide{font-size:0;gap:0}.metrics{width:100%;justify-content:space-between}.tabs{gap:11px}.tabs button{font-size:12px;gap:3px}.textbtn{padding:0 5px}}
 
 @media(max-width:440px){h1{font-size:clamp(19px,5.8vw,24px);letter-spacing:-.8px;text-wrap:balance}.pathRow small{flex-shrink:0;max-width:42%}.pathRow .mono{min-width:0}.actions button{padding:0 10px}}
+@media(max-width:500px){#guide{font-size:0;gap:0}#feedback span{display:none}#feedbackDialog{padding:18px}.draft{padding:13px}#feedbackTitle{font-size:18px}}
+@media(max-width:375px){#feedback svg,#lang svg{display:none}nav{gap:4px}}

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security concerns / 安全问题
+    url: https://github.com/apxiaoqin-alt/carrycheck/blob/main/SECURITY.md
+    about: Read the private reporting instructions before sharing details. / 请先阅读私下报告指引，避免公开敏感细节。
+  - name: How to contribute
+    url: https://github.com/apxiaoqin-alt/carrycheck/blob/main/CONTRIBUTING.md
+    about: Try the built-in sample, improve docs or submit a patch.
+  - name: 中文贡献指南
+    url: https://github.com/apxiaoqin-alt/carrycheck/blob/main/CONTRIBUTING.zh-CN.md
+    about: 从内置示例开始试用，也可改进文档或提交代码。

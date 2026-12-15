@@ -1,24 +1,30 @@
 # CarryCheck
 
-[中文说明](README.zh-CN.md) · [Rule coverage](docs/coverage.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+[中文说明](README.zh-CN.md) · [Contribute](CONTRIBUTING.md) · [Coverage](docs/coverage.md) · [MIT](LICENSE)
 
-Check an HTML handoff before you send it. CarryCheck follows references from one entry page through CSS, JavaScript, SVG, JSON glTF and GLB 2.0 metadata. It tells you which source line needs a file, whether the name matches on a case-sensitive machine, and which requests still need a network.
+Check an HTML handoff before sending it. CarryCheck traces local assets from one page through CSS, JavaScript, SVG, glTF and GLB 2.0 metadata. It shows where a missing file was requested and flags paths that might break on another machine.
 
-A campus viewer can load fine on the author's laptop while its textures live outside the folder. For example, `index.html` loads `js/view.js`, the script requests `models/campus.gltf`, and the model points at `textures/roof.png`. If the texture is missing, the report leads back to the model and shows the resolved filename `models/textures/roof.png`.
+**[Download CarryCheck.html](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck.html)** · **[Offline kit with examples](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck-offline.zip)** · [SHA-256](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/SHA256SUMS.txt) · [All releases](https://github.com/apxiaoqin-alt/carrycheck/releases)
 
-## Try it in a browser
+No account, installation or server required. Save the HTML file and open it in a desktop browser. If you chose the ZIP, extract it first. The kit includes the same HTML app, a sample report, a campus demo and a bilingual quick start. Project files stay on your device.
 
-**Download the standalone app.** Sign in to GitHub and open the [CarryCheck workflow](https://github.com/apxiaoqin-alt/carrycheck/actions/workflows/ci.yml). Select a successful run on `main`, then download `carrycheck-offline` from **Artifacts**. Extract it and open `CarryCheck.html`. The archive also includes a sample report and the campus demo.
+## Try it in a minute
 
-The core and CLI need Node.js 20+ and no third-party packages. From the project root run the following command once.
+1. In the built-in demo, select **Missing file**. Follow the reference from `index.html` to the stylesheet and its missing image.
+2. Choose **View fixed version** and **Pack ZIP**. Extract the archive, open `index.html` and try the day and dusk modes. Only five files are needed. The unrelated notes stay behind.
+3. Use **Open folder** to scan a build of your own. **Open HTML** is for self-contained pages. A single file selection does not grant access to siblings.
 
-```sh
-node scripts/build.mjs
-```
+## Feedback and first contributions
 
-Open **dist/CarryCheck.html** directly in a modern desktop browser. That single file also works on computers without Node. The bilingual demo deliberately contains a network dependency, a case mismatch and a missing CSS image. Choose **View fixed version**, then **Pack ZIP**. Extract the five files and open `index.html` to switch between day and dusk. The unrelated `notes.txt` stays behind.
+[Report a missed or incorrect result](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=incorrect-result.yml) · [Report a tool failure](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=bug.yml) · [Suggest an improvement](https://github.com/apxiaoqin-alt/carrycheck/issues/new?template=feature.yml)
 
-Choose **Open folder** for a local project. Select the HTML entry if the folder contains several. **Open HTML** is for self-contained pages. Browsers cannot inspect sibling files from a single file selection. The static pass reads local bytes without running project scripts or fetching URLs.
+Select **Feedback** in the app to save a Markdown template offline. Only the version and delivery mode are prefilled. Review and redact your example before posting. Creating an issue or submitting a pull request requires a GitHub account.
+
+A short, reproducible example or a clearer translation can be a first contribution. [Read the guide](CONTRIBUTING.md), [browse existing issues](https://github.com/apxiaoqin-alt/carrycheck/issues) or [report a security concern privately](SECURITY.md).
+
+## Build from source
+
+The CLI and builder require Node.js 20+ and have no third-party runtime dependencies. Run `node scripts/build.mjs` to create `dist/CarryCheck.html`. For reproducible public downloads see [the release guide](docs/releases.md).
 
 ## Command line
 
