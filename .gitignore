@@ -1,6 +1,8 @@
 node_modules/
 dist/
 __pycache__/
+review-output/
+review-output-*/
 *.py[cod]
 *.tgz
 *.log

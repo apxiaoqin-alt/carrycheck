@@ -4,7 +4,7 @@
 
 Check an HTML handoff before sending it. CarryCheck traces local assets from one page through CSS, JavaScript, SVG, glTF and GLB 2.0 metadata. It shows where a missing file was requested and flags paths that might break on another machine.
 
-**[Download CarryCheck.html](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck.html)** · **[Offline kit with examples](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck-offline.zip)** · [SHA-256](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/SHA256SUMS.txt) · [All releases](https://github.com/apxiaoqin-alt/carrycheck/releases)
+**[Download CarryCheck.html](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck.html)** · **[Offline kit with examples](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck-offline.zip)** · [Download the sample browser report](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/CarryCheck-review.html) · [SHA-256](https://github.com/apxiaoqin-alt/carrycheck/releases/latest/download/SHA256SUMS.txt) · [All releases](https://github.com/apxiaoqin-alt/carrycheck/releases)
 
 No account, installation or server required. Save the HTML file and open it in a desktop browser. If you chose the ZIP, extract it first. The kit includes the same HTML app, a sample report, a campus demo and a bilingual quick start. Project files stay on your device.
 
@@ -13,6 +13,22 @@ No account, installation or server required. Save the HTML file and open it in a
 1. In the built-in demo, select **Missing file**. Follow the reference from `index.html` to the stylesheet and its missing image.
 2. Choose **View fixed version** and **Pack ZIP**. Extract the archive, open `index.html` and try the day and dusk modes. Only five files are needed. The unrelated notes stay behind.
 3. Use **Open folder** to scan a build of your own. **Open HTML** is for self-contained pages. A single file selection does not grant access to siblings.
+
+## Verify an interaction at two widths
+
+Open the sample browser report linked above. Switch between desktop and phone widths and inspect the dusk and daylight steps. Screenshots are embedded, so the report travels as a single HTML file.
+
+To check a page of your own, open **Browser checks** in the app. Add clicks, scrolls, visibility checks or text assertions and export `review-plan.json`. Running a plan requires the offline kit, Python 3.10+, Playwright and Chromium. **Run trusted pages only.** This step executes page scripts.
+
+To try the bundled plan, extract the kit and unzip `campus.zip` into `campus`. From the kit root, run the following commands. The first two need network access for initial installation.
+
+```sh
+python -m pip install "playwright>=1.48,<2"
+python -m playwright install chromium
+python tools/review.py campus/index.html --plan examples/campus-review.json --out review-output
+```
+
+Open `review-output/report.html` and inspect the screenshots before sharing. For your own build, replace the entry and plan paths and choose a new output directory. The phone preset resizes desktop Chromium. [Runner guide](tools/README.md).
 
 ## Feedback and first contributions
 
@@ -80,7 +96,7 @@ console.log(result.issues[0].code) // MISSING
 
 ## Limits and verification
 
-The scanner recognizes a practical subset of HTML, CSS and JavaScript. It can miss navigation links, runtime-generated paths and assets inside opaque payloads. ZIP contains only traced files. Check the extracted result on the target device and exercise interactions that load more data. For trusted pages the [optional Chromium check](tools/README.md) runs an offline first-load test.
+The scanner recognizes a practical subset of HTML, CSS and JavaScript. It can miss navigation links, runtime-generated paths and assets inside opaque payloads. ZIP contains only traced files. Check the extracted result on the target device and exercise interactions that load more data. The [optional Chromium check](tools/README.md) only covers the entry and steps you choose. Check touch input and visual correctness on the target device.
 
 ```sh
 node --test

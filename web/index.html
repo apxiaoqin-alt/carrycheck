@@ -12,7 +12,7 @@
 <header>
   <nav>
     <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><path fill="#2463eb" d="M19 1 36 10 19 19 2 10Z"/><path fill="#1648cb" d="m2 14 15 8v15L2 29Z"/><path fill="#5aa7ff" d="m36 14-15 8v15l15-8Z"/><path d="m13 10 4 2 8-5" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.5" stroke-linecap="round"/></svg>CarryCheck</div>
-    <span class="version" id="version">v0.1.1</span>
+    <span class="version" id="version">v0.2.0</span>
     <div class="grow"></div>
     <span class="local"><i></i><span id="local"></span></span>
     <button class="textbtn" id="guide" aria-haspopup="dialog" aria-controls="help"></button>
@@ -73,6 +73,45 @@
   <footer><span id="foot"></span><button class="textbtn" id="reset"></button></footer>
 </main>
 <dialog id="help" aria-labelledby="guideTitle"><form method="dialog"><button aria-label="Close">×</button></form><div id="instructions"></div></dialog>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle" aria-describedby="reviewIntro">
+  <div class="review-heading">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <h2 id="reviewTitle"></h2>
+    <p id="reviewIntro"></p>
+  </div>
+  <div id="reviewBody">
+    <fieldset class="review-sizes">
+      <legend id="reviewSizes"></legend>
+      <label><input type="checkbox" id="reviewDesktop" checked><span id="reviewDesktopLabel"></span><small>1366 × 768</small></label>
+      <label><input type="checkbox" id="reviewPhone" checked><span id="reviewPhoneLabel"></span><small>390 × 844</small></label>
+    </fieldset>
+    <div class="review-bar">
+      <h3 id="reviewStepsTitle"></h3>
+      <button class="textbtn" id="reviewCampus"></button>
+      <button class="textbtn" id="reviewClear" hidden></button>
+      <button id="reviewAdd"></button>
+    </div>
+    <div id="reviewEmpty">
+      <span id="reviewEmptyText"></span>
+      <button class="textbtn" id="reviewUndo" hidden></button>
+    </div>
+    <div id="reviewSteps" role="group" aria-labelledby="reviewStepsTitle"></div>
+    <p id="reviewHint"></p>
+    <section class="review-run">
+      <div class="review-run-heading">
+        <h3 id="reviewRun"></h3>
+        <a id="reviewDocs" href="https://github.com/apxiaoqin-alt/carrycheck/blob/main/tools/README.md" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p id="reviewTrust"></p>
+      <code>python tools/review.py campus/index.html --plan review-plan.json --out review-output</code>
+      <p id="reviewPaths"></p>
+    </section>
+  </div>
+  <div class="review-end">
+    <div id="reviewMessage" role="status"></div>
+    <button class="primary" id="reviewDownload"></button>
+  </div>
+</dialog>
 <dialog id="feedbackDialog" aria-labelledby="feedbackTitle" aria-describedby="feedbackPrivacy">
   <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
   <h2 id="feedbackTitle"></h2>

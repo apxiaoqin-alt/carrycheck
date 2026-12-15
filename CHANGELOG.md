@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Design and export ordered browser checks in the bilingual offline app. The built-in campus plan exercises both lighting modes.
+- Run trusted local pages in offline Chromium. Capture the initial page and each action on desktop and phone-sized viewports.
+- Inspect screenshots, timings, browser errors and blocked requests in a portable report. Horizontal overflow and possible blank pages appear as warnings.
+- Include the optional Python runner, plan and documentation in the offline kit. The single-file scanner still does not execute scanned scripts.
+
 ## 0.1.1
 
 - Download a standalone HTML app or an offline kit from public Releases without a GitHub account. Both come with SHA-256 checksums.

@@ -5,6 +5,8 @@ const glyphs = {
   file:'M14 2H5v20h14V7z M14 2v6h5 M9 13l-2 2 2 2 M14 13l2 2-2 2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3 M12 17h.01',
   feedback:'M7 18 3 22V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7Z M8 8h8 M8 13h5',
+  review:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2 M2 8h20 M6 5.5h.1 M9 5.5h.1 M8 14l3 3 5-5',
+  add:'M5 12h14 M12 5v14', remove:'M6 6l12 12 M6 18 18 6',
   external:'M6 18 18 6 M7 6h11v11',
   check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3 3 7-7',
   alert:'M12 9v4 M12 17h.01 M10.2 4 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.8 4a2.1 2.1 0 0 0-3.6 0Z',
@@ -76,7 +78,7 @@ function openFeedback() {
   $('feedbackPrivacy').textContent=t(
     '点击链接才会在新标签页打开 GitHub。提交公开反馈需要登录。不会自动上传文件或发送报告。',
     'Links open GitHub in a new tab. Sign in to post publicly. CarryCheck never sends your files or report.')
-  // Only these fixed destinations can leave the page. Keep report data out of links.
+  // Keep feedback destinations fixed and report data out of links.
   const repo='https://github.com/apxiaoqin-alt/carrycheck/'
   const form='issues/new?template='
   const links=[
@@ -111,6 +113,187 @@ function downloadDraft() {
   save(new Blob([draft],{type:'text/markdown;charset=utf-8'}),'carrycheck-feedback.md')
 }
 const isSample = () => source === 'broken' || source === 'fixed'
+
+// This editor only writes a plan. Never load the user's page or copy scan data
+// into the plan. Drafts live in memory until this tab is refreshed or closed.
+const review = {steps:[], undo:null}
+function openReview() {
+  $('reviewTitle').textContent=t('浏览器验收计划','Browser checks')
+  $('reviewIntro').textContent=t(
+    '在本机编排验收步骤。这里只导出计划，不会运行网页或上传文件。',
+    'Build a plan locally. This editor never runs your page or uploads files.')
+  $('reviewSizes').textContent=t('屏幕尺寸','Viewport sizes')
+  $('reviewDesktopLabel').textContent=t('电脑','Desktop')
+  $('reviewPhoneLabel').textContent=t('手机','Phone')
+  $('reviewCampus').textContent=t('使用校园示例','Campus example')
+  $('reviewClear').textContent=t('清空步骤','Clear steps')
+  $('reviewUndo').innerHTML=icon('undo')+t('撤销清空','Undo clear')
+  $('reviewAdd').innerHTML=icon('add')+t('添加步骤','Add step')
+  $('reviewEmptyText').textContent=t(
+    '留空即可只检查页面加载。用校园示例试试切换白昼和黄昏。',
+    'Leave this empty to check page load only. Try the campus example to switch between day and dusk.')
+  $('reviewHint').textContent=t(
+    '每个尺寸按顺序执行。用 CSS 选择器定位一个元素，例如 #menu。文字检查区分大小写。',
+    'Steps run in order at each size. Match one element per CSS selector, e.g. #menu. Text checks are case-sensitive.')
+  $('reviewRun').textContent=t('如何运行','Run the plan')
+  $('reviewTrust').textContent=t(
+    '仅测试可信网页。按指南配置 Python 和 Playwright。在离线包根目录保存计划，将 campus.zip 解压到 campus 文件夹，然后在根目录运行命令。',
+    'Use trusted pages only. Set up Python and Playwright. In the offline kit’s root, save the plan, extract campus.zip to campus/ and run this command.')
+  $('reviewPaths').textContent=t(
+    '测试自己的页面时，替换 campus/index.html 和示例步骤。每次指定新的输出目录。分享前检查计划和截图中的隐私信息。',
+    'For your own page, replace campus/index.html and the example steps. Use a new output folder each run. Check plans and screenshots for private details before sharing.')
+  $('reviewDocs').innerHTML=t('安装与运行指南 · GitHub','Setup guide · GitHub')+icon('external')
+  $('reviewDownload').innerHTML=icon('down')+t('导出验收计划','Export plan')
+  renderReviewSteps()
+  $('reviewDialog').showModal()
+  $('reviewBody').scrollTop=0
+}
+function reviewViewports() {
+  const sizes=[]
+  if ($('reviewDesktop').checked) sizes.push({name:'Desktop',width:1366,height:768})
+  if ($('reviewPhone').checked) sizes.push({name:'Phone',width:390,height:844})
+  return sizes
+}
+function reviewStatus(message='', invalid=null) {
+  const status=$('reviewMessage')
+  for (const el of $('reviewDialog').querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid')
+  status.textContent=message || t('计划文件','Plan file')+' · review-plan.json'
+  status.classList.toggle('invalid',Boolean(invalid))
+  if (invalid) {
+    invalid.setAttribute('aria-invalid','true')
+    invalid.focus()
+  }
+}
+function renderReviewSteps() {
+  const count=review.steps.length
+  $('reviewStepsTitle').textContent=t('验收步骤','Steps')+' · '+count+'/8'
+  $('reviewAdd').disabled=count>=8
+  $('reviewClear').hidden=$('reviewHint').hidden=!count
+  $('reviewEmpty').hidden=$('reviewCampus').hidden=!!count
+  $('reviewUndo').hidden=!review.undo
+  reviewStatus()
+  const actions={click:t('点击','Click'),visible:t('确认可见','Is visible'),scroll:t('滚动至','Scroll to'),text:t('包含文字','Has text')}
+  const options=Object.entries(actions).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')
+  $('reviewSteps').replaceChildren()
+  review.steps.forEach((step,i)=>{
+    const row=document.createElement('div')
+    row.className='review-step'
+    row.dataset.index=i
+    const number=t('第 '+(i+1)+' 步','Step '+(i+1))
+    row.setAttribute('role','group')
+    row.setAttribute('aria-label',number)
+    const control=(edit,label,disabled=false)=>'<button data-edit="'+edit+'" aria-label="'+label+' · '+number+
+      '" title="'+label+'"'+(disabled?' disabled':'')+'>'+icon(edit==='remove'?'remove':'arrow')+'</button>'
+    row.innerHTML='<span class="review-index" aria-hidden="true">'+(i+1)+'</span>'+
+      '<label><span>'+t('步骤名称','Step name')+'</span><input name="name" placeholder="'+t('展开菜单','Open menu')+'"></label>'+
+      '<label><span>'+t('操作','Action')+'</span><select name="action">'+options+'</select></label>'+
+      '<label class="review-selector"><span>'+t('CSS 选择器','CSS selector')+'</span><input class="mono" name="selector" placeholder="#menu" spellcheck="false"></label>'+
+      '<div class="review-edits">'+control('up',t('上移','Move up'),!i)+control('down',t('下移','Move down'),i===count-1)+
+      control('remove',t('移除','Remove'))+'</div>'+
+      '<label class="review-text"><span>'+t('预期文字','Expected text')+'</span><input name="text" placeholder="'+t('元素中应出现的文字','Text to find in the element')+'"></label>'
+    // Set user-entered strings as values, never as markup.
+    for (const field of row.querySelectorAll('[name]')) {
+      field.setAttribute('aria-describedby','reviewMessage')
+      field.autocomplete='off'
+      field.value=step[field.name] ?? ''
+      if (field.name==='selector') field.title=field.value
+    }
+    row.querySelector('.review-text').hidden=step.action!=='text'
+    $('reviewSteps').append(row)
+  })
+}
+function focusReviewStep(i,edit) {
+  const row=$('reviewSteps').children[i]
+  if (!row) return $('reviewAdd').focus()
+  const button=row.querySelector('[data-edit="'+edit+'"]')
+  const target=button && !button.disabled ? button : row.querySelector('[name=name]')
+  target.focus({preventScroll:true})
+  row.scrollIntoView({block:'nearest'})
+}
+function updateReviewField(e) {
+  const field=e.target, row=field.closest('.review-step')
+  if (!row || !field.name) return
+  review.steps[row.dataset.index][field.name]=field.value
+  if (field.name==='selector') field.title=field.value
+  if (field.name==='action') row.querySelector('.review-text').hidden=field.value!=='text'
+  reviewStatus()
+}
+$('reviewSteps').oninput=$('reviewSteps').onchange=updateReviewField
+$('reviewDesktop').onchange=$('reviewPhone').onchange=()=>reviewStatus()
+$('reviewSteps').onclick=e=>{
+  const button=e.target.closest('[data-edit]')
+  if (!button || button.disabled) return
+  const i=Number(button.closest('.review-step').dataset.index), edit=button.dataset.edit
+  const [step]=review.steps.splice(i,1)
+  const target=edit==='up'?i-1:edit==='down'?i+1:Math.min(i,review.steps.length-1)
+  if (edit!=='remove') review.steps.splice(target,0,step)
+  renderReviewSteps()
+  focusReviewStep(target,edit)
+}
+$('reviewAdd').onclick=()=>{
+  if (review.steps.length>=8) return
+  review.undo=null
+  review.steps.push({name:'',action:'click',selector:''})
+  renderReviewSteps()
+  focusReviewStep(review.steps.length-1)
+}
+$('reviewCampus').onclick=()=>{
+  review.undo=null
+  review.steps=[
+    {name:t('切换至黄昏','Switch to dusk'),action:'click',selector:"[data-time='dusk']"},
+    {name:t('确认黄昏模式','Verify dusk'),action:'visible',selector:"body.dusk [data-time='dusk'][aria-pressed='true']"},
+    {name:t('切换至白昼','Return to daylight'),action:'click',selector:"[data-time='day']"},
+    {name:t('确认白昼模式','Verify daylight'),action:'visible',selector:"body:not(.dusk) [data-time='day'][aria-pressed='true']"}
+  ]
+  renderReviewSteps()
+  $('reviewClear').focus()
+  $('reviewSteps').firstElementChild.scrollIntoView({block:'nearest'})
+}
+$('reviewClear').onclick=()=>{
+  review.undo=review.steps
+  review.steps=[]
+  renderReviewSteps()
+  $('reviewUndo').focus()
+}
+$('reviewUndo').onclick=()=>{
+  review.steps=review.undo
+  review.undo=null
+  renderReviewSteps()
+  $('reviewClear').focus()
+}
+function plainCSS(selector) {
+  if (selector.includes('>>') || /^(?:css|xpath|text|id|role)\s*=|:(?:visible|has-text|text(?:-is|-matches)?|nth-match|light|left-of|right-of|above|below|near|playwright[-\w]*)\b/i.test(selector)) return false
+  // Parse syntax on an empty, detached fragment. Never use the editor or a
+  // local file as the target page.
+  try { document.createDocumentFragment().querySelector(selector); return true }
+  catch { return false }
+}
+function shortPrintable(value,limit) {
+  // Match the runner's Unicode code point limits and printable characters.
+  return value.length>0 && [...value].length<=limit && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ',''))
+}
+$('reviewDownload').onclick=()=>{
+  const viewports=reviewViewports(), steps=[]
+  if (!viewports.length) return reviewStatus(t('请至少选择一个尺寸。','Select at least one viewport.'),$('reviewDesktop'))
+  for (const [i,raw] of review.steps.entries()) {
+    const row=$('reviewSteps').children[i]
+    const invalid=(key,cn,en)=>reviewStatus(t('第 '+(i+1)+' 步 · '+cn,'Step '+(i+1)+' · '+en),row.querySelector('[name='+key+']'))
+    const step={name:raw.name.trim(),action:raw.action,selector:raw.selector.trim()}
+    if (!shortPrintable(step.name,60)) return invalid('name','名称请填 1–60 个可打印字符。','Use 1–60 printable characters for the name.')
+    if (!shortPrintable(step.selector,300) || !plainCSS(step.selector)) {
+      return invalid('selector','请填有效的 CSS 选择器，最多 300 个字符。','Enter a valid CSS selector of up to 300 characters.')
+    }
+    if (step.action==='text') {
+      step.text=(raw.text || '').trim()
+      if (!shortPrintable(step.text,200)) return invalid('text','预期文字请填 1–200 个可打印字符。','Use 1–200 printable characters for expected text.')
+    }
+    steps.push(step)
+  }
+  const json=JSON.stringify({version:1,viewports,steps},null,2)+'\n'
+  save(new Blob([json],{type:'application/json'}),'review-plan.json')
+  reviewStatus(t('已导出 review-plan.json。下一步请在本地运行。','Exported review-plan.json. Run it locally when ready.'))
+}
+
 function demo(fixed) {
   const texts = {...payload.example}
   if (!fixed) {
@@ -164,6 +347,7 @@ function render() {
   $('workspace').innerHTML='<div class="bar"><h2>'+esc(name)+'</h2>'+
     (sample?'<span class="tag">'+t('内置示例','Demo')+'</span>':report?'<span class="tag">'+t('只读报告','Saved report')+'</span>':'')+choose+'<div class="grow"></div>'+
     (sample?'<button id="swap">'+icon('swap')+(source==='broken'?t('查看修复后','View fixed version'):t('查看修复前','View broken version'))+'</button>':'')+
+    '<button id="review" aria-haspopup="dialog" aria-controls="reviewDialog">'+icon('review')+t('浏览器验收','Browser checks')+'</button>'+
     '<div class="switch">'+delivery('file',t('双击打开','File'))+delivery('site',t('静态站点','Site'))+'</div></div>'+
     '<section class="panel"><div class="summary"><div class="signal"><span class="emblem '+state+'">'+icon(result.issues.length?'alert':'check')+
     '</span><div><b>'+title+'</b><div class="sub">'+(report?t('报告不含项目文件。','Source files are not embedded.'):summary)+'</div></div></div>'+
@@ -172,6 +356,7 @@ function render() {
     (report?'':'<button class="primary" id="pack" '+(result.issues.length?'disabled':'')+'>'+icon('zip')+t('打包 ZIP','Pack ZIP')+'</button>')+
     '</div></div><div class="split"><div class="records"><div class="tabs" id="tabs"></div><div class="rows" id="rows"></div></div><div id="detail" class="detail"></div></div></section>'
   if (sample) $('swap').onclick=()=>demo(source==='broken')
+  $('review').onclick=openReview
   if ($('entry')) $('entry').onchange=e=>scan(files,e.target.value,mode)
   for (const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>scan(files,entry,b.dataset.mode)
   $('save').onclick=()=>save(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),'carrycheck.json')

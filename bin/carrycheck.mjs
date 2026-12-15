@@ -7,7 +7,7 @@ import { makeZip } from '../src/zip.mjs'
 import { build } from '../scripts/build.mjs'
 
 const usage = [
-  'CarryCheck 0.1.1 — offline HTML delivery audit',
+  'CarryCheck 0.2.0 — offline HTML delivery audit',
   'Usage: carrycheck [directory] [options]',
   '  --entry PATH     Root-relative HTML file (default: index.html)',
   '  --mode file|site Double-click or static site at / (default: file)',

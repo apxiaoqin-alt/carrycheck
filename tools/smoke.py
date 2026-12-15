@@ -63,61 +63,81 @@ def resource_label(url, root):
         return "[resource]"
 
 
-def check(args, playwright):
-    from playwright.sync_api import Error, TimeoutError as BrowserTimeout
+def launch_browser(playwright, executable=None):
+    return playwright.chromium.launch(
+        executable_path=str(executable.resolve()) if executable else None,
+        headless=True,
+        args=["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND",
+              "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+    )
 
-    entry = args.entry.resolve()
-    issues = {}
-    blocked = set()
 
-    def record(code, detail):
-        issues[code, detail] = {"code": code, "detail": detail}
+def offline_context(browser, viewport, timeout_ms, record, root=None):
+    """Start fresh. Omit root for diagnostics that collect event counts only."""
+    context = browser.new_context(
+        offline=True, service_workers="block", accept_downloads=False, viewport=viewport,
+    )
+    context.set_default_timeout(timeout_ms)
+
+    def local(url):
+        return (url.startswith(("file:///", "data:", "blob:", "about:"))
+                and not url.startswith("file:////"))
 
     def intercept(route):
         url = route.request.url
-        if url.startswith(("file:///", "data:", "blob:", "about:")):
+        if local(url):
             route.continue_()
         else:
-            blocked.add(url)
-            record("BLOCKED_REQUEST", resource_label(url, entry.parent))
+            record("BLOCKED_REQUEST", resource_label(url, root) if root else "")
             route.abort("internetdisconnected")
 
     def reject_socket(socket):
         # Route locally without a server connection. Calling close() synchronously
         # in a socket route can deadlock Playwright's dispatcher.
-        record("BLOCKED_SOCKET", resource_label(socket.url, entry.parent))
+        record("BLOCKED_SOCKET", resource_label(socket.url, root) if root else "")
 
     def request_failed(request):
-        if request.url not in blocked:
-            label = resource_label(request.url, entry.parent)
+        if local(request.url):
+            label = resource_label(request.url, root) if root else ""
             reason = request.failure or ""
             if not re.fullmatch(r"net::[A-Z_0-9]+", reason):
                 reason = "load failed"
             record("FAILED_REQUEST", f"{label} ({reason})")
+        elif request.failure != "net::ERR_INTERNET_DISCONNECTED":
+            # Some requests fail in Chromium before they reach the route handler.
+            record("FAILED_REQUEST", resource_label(request.url, root) if root else "")
 
-    def error_raised(error):
+    def error_raised(event):
+        if not root:
+            record("PAGE_ERROR", "")
+            return
         # Arbitrary error messages can contain document data. Print type and location only.
+        error = event.error
         name = error.name if re.fullmatch(r"[A-Za-z]+Error|Error", error.name or "") else "Error"
         match = re.search(r":(\d+):(\d+)\)?(?:\n|$)", error.stack or "")
         suffix = f" at {match[1]}:{match[2]}" if match else ""
         record("PAGE_ERROR", name + suffix)
 
-    browser = playwright.chromium.launch(
-        executable_path=str(args.browser.resolve()) if args.browser else None,
-        headless=True,
-        args=["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND",
-              "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
-    )
+    context.route("**/*", intercept)
+    context.route_web_socket("**/*", reject_socket)
+    context.on("requestfailed", request_failed)
+    context.on("weberror", error_raised)
+    return context
+
+
+def check(args, playwright):
+    from playwright.sync_api import Error, TimeoutError as BrowserTimeout
+
+    entry = args.entry.resolve()
+    issues = {}
+
+    def record(code, detail):
+        issues[code, detail] = {"code": code, "detail": detail}
+
+    browser = launch_browser(playwright, args.browser)
     try:
-        context = browser.new_context(
-            offline=True, service_workers="block", accept_downloads=False,
-            viewport={"width": 1366, "height": 768},
-        )
-        context.set_default_timeout(args.timeout_ms)
-        context.route("**/*", intercept)
-        context.route_web_socket("**/*", reject_socket)
-        context.on("requestfailed", request_failed)
-        context.on("weberror", lambda event: error_raised(event.error))
+        context = offline_context(browser, {"width": 1366, "height": 768},
+                                  args.timeout_ms, record, entry.parent)
         page = context.new_page()
         try:
             page.goto(entry.as_uri(), wait_until="load")

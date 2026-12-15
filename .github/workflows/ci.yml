@@ -39,6 +39,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       checksum: ${{ steps.version.outputs.checksum }}
+      demo: ${{ steps.demo.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,6 +84,22 @@ jobs:
           fi
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "checksum=$(sha256sum dist/release/SHA256SUMS.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Review the public campus example from the extracted kit
+        id: demo
+        if: steps.version.outputs.tag != '' && github.repository == 'apxiaoqin-alt/carrycheck'
+        run: |
+          set -euo pipefail
+          if [[ -z "$(fc-list :lang=zh)" ]]; then
+            sudo apt-get install -y fonts-wqy-zenhei
+          fi
+          unzip -q dist/release/CarryCheck-offline.zip -d "$RUNNER_TEMP/kit"
+          cd "$RUNNER_TEMP/kit"
+          unzip -q campus.zip -d campus
+          python tools/review.py campus/index.html --plan examples/campus-review.json --out demo --strict
+          jq -e '.status == "pass" and .counts.pass == 10' demo/results.json
+          python tools/smoke.py demo/report.html --expect "#shot"
+          cp demo/report.html "$GITHUB_WORKSPACE/dist/release/CarryCheck-review.html"
+          echo "digest=$(sha256sum demo/report.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: carrycheck-offline
@@ -90,6 +107,7 @@ jobs:
             dist/release/CarryCheck.html
             dist/release/CarryCheck-offline.zip
             dist/release/SHA256SUMS.txt
+            dist/release/CarryCheck-review.html
           if-no-files-found: error
   publish:
     needs: [core, browser]
@@ -101,15 +119,19 @@ jobs:
     permissions:
       contents: write
     concurrency: carrycheck-public-release
+    outputs:
+      demo: ${{ steps.release.outputs.demo }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: carrycheck-offline
           path: files
       - name: Publish only the tested assets for the current main commit
+        id: release
         working-directory: files
         env:
           GH_TOKEN: ${{ github.token }}
+          DEMO_SHA: ${{ needs.browser.outputs.demo }}
           TAG: ${{ needs.browser.outputs.tag }}
           MANIFEST_SHA: ${{ needs.browser.outputs.checksum }}
         run: |
@@ -118,28 +140,41 @@ jobs:
           [[ "$MANIFEST_SHA" =~ ^[a-f0-9]{64}$ ]]
           echo "$MANIFEST_SHA  SHA256SUMS.txt" | sha256sum --check
           sha256sum --check SHA256SUMS.txt
+          [[ "$DEMO_SHA" =~ ^[a-f0-9]{64}$ ]]
+          echo "$DEMO_SHA  CarryCheck-review.html" | sha256sum --check
           repo="$GITHUB_REPOSITORY"
+          report_digest() {
+            gh api "repos/$repo/releases/tags/$TAG" --jq '.assets[] | select(.name == "CarryCheck-review.html") | .digest'
+          }
           [[ "$(gh api "repos/$repo/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
           refs=$(gh api "repos/$repo/git/matching-refs/tags/$TAG")
           if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<<"$refs" > /dev/null; then
             [[ "$(gh api "repos/$repo/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
             [[ "$(gh release view "$TAG" --repo "$repo" --json isDraft --jq .isDraft)" == "false" ]]
+            digest=$(report_digest)
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            echo "demo=${digest#sha256:}" >> "$GITHUB_OUTPUT"
             echo 'Existing published version matches this commit. Checking the public files again.'
             exit 0
           fi
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
           **[Download CarryCheck.html](https://github.com/apxiaoqin-alt/carrycheck/releases/download/TAG_NAME/CarryCheck.html)** · **[完整离线包 / Offline kit](https://github.com/apxiaoqin-alt/carrycheck/releases/download/TAG_NAME/CarryCheck-offline.zip)**
 
-          免登录下载，双击 HTML 即可运行。完整包另含校园示例、检查报告和中英文使用说明。
-          Open the HTML in a desktop browser. No account or installation required. The ZIP also includes the campus example, report and quick start.
+          **[下载实测截图报告 / Download the sample browser report](https://github.com/apxiaoqin-alt/carrycheck/releases/download/TAG_NAME/CarryCheck-review.html)**
+
+          双击 HTML 就能检查文件或编辑验收计划。示例报告记录了校园网页在桌面和手机宽度下切换白昼与黄昏的过程。下载和查看均无需登录。执行自己的计划需要完整包、Python 3.10+、Playwright 和 Chromium。仅运行可信页面，分享前请检查截图。
+
+          Open the app to check files or edit a plan. The sample report shows the campus lighting controls at two viewport sizes. Downloads require no account. Running your own plan requires the kit, Python 3.10+, Playwright and Chromium. Use trusted pages only and review screenshots before sharing.
 
           [Changes](https://github.com/apxiaoqin-alt/carrycheck/blob/TAG_NAME/CHANGELOG.md) · [参与贡献](https://github.com/apxiaoqin-alt/carrycheck/blob/TAG_NAME/CONTRIBUTING.zh-CN.md) · [Give feedback](https://github.com/apxiaoqin-alt/carrycheck/issues/new/choose)
           NOTES
           sed -i "s/TAG_NAME/$TAG/g" "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" CarryCheck.html CarryCheck-offline.zip SHA256SUMS.txt \
+          gh release create "$TAG" CarryCheck.html CarryCheck-offline.zip CarryCheck-review.html SHA256SUMS.txt \
             --repo "$repo" --target "$GITHUB_SHA" --latest \
             --title "CarryCheck $TAG" --notes-file "$RUNNER_TEMP/notes.md"
           [[ "$(gh api "repos/$repo/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+          [[ "$(report_digest)" == "sha256:$DEMO_SHA" ]]
+          echo "demo=$DEMO_SHA" >> "$GITHUB_OUTPUT"
   anonymous-download:
     needs: [browser, publish]
     runs-on: ubuntu-latest
@@ -147,18 +182,27 @@ jobs:
     steps:
       - name: Check public links without a token, cookies or checkout
         env:
+          DEMO_SHA: ${{ needs.publish.outputs.demo }}
           TAG: ${{ needs.browser.outputs.tag }}
           MANIFEST_SHA: ${{ needs.browser.outputs.checksum }}
         run: |
           set -euo pipefail
+          [[ "$DEMO_SHA" =~ ^[a-f0-9]{64}$ ]]
           base="https://github.com/$GITHUB_REPOSITORY/releases"
           for url in "$base/download/$TAG" "$base/latest/download"; do
-            for file in SHA256SUMS.txt CarryCheck.html CarryCheck-offline.zip; do
-              curl -q --fail --silent --show-error --location --proto '=https' \
-                --max-time 45 --retry 4 --retry-all-errors --retry-delay 5 "$url/$file" -o "$file"
+            for attempt in 1 2 3 4; do
+              for file in SHA256SUMS.txt CarryCheck.html CarryCheck-offline.zip CarryCheck-review.html; do
+                curl -q --fail --silent --show-error --location --proto '=https' \
+                  --max-time 45 --retry 4 --retry-all-errors --retry-delay 5 "$url/$file" -o "$file"
+              done
+              if echo "$MANIFEST_SHA  SHA256SUMS.txt" | sha256sum --check &&
+                 sha256sum --check SHA256SUMS.txt &&
+                 echo "$DEMO_SHA  CarryCheck-review.html" | sha256sum --check &&
+                 unzip -p CarryCheck-offline.zip CarryCheck.html | cmp - CarryCheck.html; then
+                break
+              fi
+              [[ "$attempt" != 4 ]] || exit 1
+              sleep 10
             done
-            echo "$MANIFEST_SHA  SHA256SUMS.txt" | sha256sum --check
-            sha256sum --check SHA256SUMS.txt
-            unzip -p CarryCheck-offline.zip CarryCheck.html | cmp - CarryCheck.html
             echo "Verified $url"
           done

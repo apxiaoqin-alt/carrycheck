@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>CarryCheck</title>
+<style>
+:root {
+  --ink:#142342; --muted:#526682; --line:#dfe7f2; --blue:#1e5bdd; --sky:#edf5ff;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Microsoft Yahei",sans-serif;
+  color:var(--ink); background:#f6f8fc; font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,dl,dd,ol { margin:0 }
+[hidden] { display:none !important }
+button { font:inherit; cursor:pointer; background:#fff; color:inherit; border:1px solid #d3dfee; border-radius:8px; padding:0 12px; min-height:35px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:7px }
+button:hover:enabled { color:#154eb9; background:#f1f6ff; border-color:#a7c5f7 }
+button:disabled { color:#91a1b6; cursor:default; background:#f6f8fb }
+button:focus-visible,[tabindex]:focus-visible { outline:3px solid #589aff; outline-offset:2px }
+button svg,.device { width:17px; height:17px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; flex-shrink:0 }
+header { background:#fff; border-bottom:1px solid var(--line) }
+main,.nav { width:min(1180px,93%); margin:auto }
+.nav,.brand,.line,#views,.controls,.badge,dl,.intro,.toolbar,footer,.viewerBar,.stepRow { display:flex; align-items:center }
+.nav { gap:12px; height:66px }
+.brand { gap:9px; letter-spacing:-.7px; font-size:22px; font-weight:750 }
+.brand svg { width:31px }
+#version,.counter { font-size:11px; color:var(--muted); background:#f1f4f9; border:1px solid #e7ecf4; border-radius:6px; padding:2px 7px }
+#local { margin-left:auto; font-size:12px; color:var(--muted); padding-right:14px; border-right:1px solid var(--line) }
+#local::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:#11a87a; margin:0 9px 1px 0; box-shadow:0 0 0 4px #e9f9f4 }
+#lang { min-height:32px }
+.intro { gap:20px; justify-content:space-between; margin:24px 0 20px; padding:23px 28px; background:linear-gradient(110deg,#e9f3ff,#f5faff 74%,#e4f0ff); border:1px solid #d2e3ff; border-radius:16px }
+.line { gap:14px; flex-wrap:wrap }
+h1 { font-size:clamp(24px,2.35vw,30px); line-height:1.3; letter-spacing:-.8px }
+#summary { margin-top:6px; color:#455d7e; font-size:13px }
+dl { gap:22px; flex-shrink:0 }
+dl div { display:flex; flex-direction:column-reverse; padding-left:22px; border-left:1px solid #cedef3; min-width:74px }
+dt { font-size:12px; color:var(--muted) }
+dd { font-size:24px; font-weight:660; line-height:1.4 }
+dd[data-state] { color:var(--tone) }
+[data-state="pass"] { --tone:#087255; --wash:#e0f7ed; --symbol:"✓" }
+[data-state="warn"] { --tone:#975306; --wash:#fff3d7; --symbol:"!" }
+[data-state="fail"] { --tone:#b52e37; --wash:#ffebeb; --symbol:"×" }
+[data-state="skip"] { --tone:#526682; --wash:#eaf0f6; --symbol:"–" }
+.badge { gap:6px; font-size:12px; font-weight:650; border-radius:20px; padding:4px 10px; color:var(--tone); background:var(--wash); white-space:nowrap }
+.badge::before,.signal::before,.pin::before { content:var(--symbol); display:grid; place-content:center; width:15px; height:15px; border-radius:50%; font:bold 12px/1 Arial,sans-serif; color:white; background:var(--tone) }
+.toolbar { gap:10px; justify-content:space-between; margin:0 0 15px; flex-wrap:wrap }
+#views { flex-wrap:wrap; gap:8px; max-width:100% }
+#views button { font-size:14px; min-height:40px; padding:6px 14px; color:var(--muted); max-width:100%; overflow-wrap:anywhere }
+#views button[aria-selected="true"] { background:#eaf2ff; border-color:#94b9ff; color:#1854ca; box-shadow:0 1px 2px #23447709 }
+.dim { font-weight:400; font-size:12px; white-space:nowrap; color:#526582 }
+.pin::before { width:14px; height:14px; margin-left:2px }
+#nextIssue { background:transparent; color:#1957c9; border:0; padding:0 2px }
+.work { display:grid; grid-template-columns:minmax(287px,28%) 1fr; align-items:start; gap:18px }
+.panel { background:white; border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #22385e04; min-width:0 }
+.panelHead { gap:10px; padding:14px 19px; min-height:66px; border-bottom:1px solid var(--line) }
+h2 { font-size:16px; line-height:1.42; font-weight:660; letter-spacing:-.15px; overflow-wrap:anywhere }
+.counter { margin-left:auto; font-size:12px; font-weight:600 }
+#steps { list-style:none; padding:10px; max-height:575px; overflow:auto; scrollbar-width:thin }
+#steps li { position:relative }
+#steps li:not(:last-child)::before { content:""; position:absolute; width:1px; top:50%; bottom:-50%; left:23px; background:#dae4f1; pointer-events:none }
+#steps button { display:flex; width:100%; gap:12px; text-align:left; border-color:transparent; padding:12px; min-height:65px; align-items:center; justify-content:flex-start; background:transparent }
+#steps button[aria-current] { background:#edf5ff; border-color:#c9e0ff; color:#1855ca }
+#steps button:hover { background:#f4f8fd }
+.signal { flex-shrink:0; z-index:1 }
+.signal::before { width:21px; height:21px; box-shadow:0 0 0 4px #fff; font-size:14px }
+[aria-current] .signal::before { box-shadow:0 0 0 4px #edf5ff }
+.stepCopy { width:100%; min-width:0 }
+.stepTitle { font-size:14px; font-weight:600; display:block; overflow-wrap:anywhere }
+.stepRow { gap:7px; font-size:12px; color:var(--muted); font-weight:400; margin-top:3px }
+.stepRow span:first-child { color:var(--tone); font-weight:550 }
+.stepRow time { margin-left:auto; white-space:nowrap }
+#stepTitle { flex:1; min-width:0 }
+#stepMeta { display:block; font-size:12px; margin-top:2px; color:var(--muted) }
+.controls { gap:6px }
+.controls button { padding:0; width:34px; min-height:34px }
+#expand { margin-left:4px; width:auto; padding:0 11px; color:var(--blue) }
+#expand:disabled { color:#60748f }
+#issues { max-height:186px; overflow:auto; scrollbar-width:thin; margin:14px 16px 0 }
+.issue { padding:11px 14px; border-radius:9px; background:var(--wash); overflow-wrap:anywhere }
+.issue + .issue { margin-top:8px }
+.issue h3 { font-size:12px; display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; color:var(--tone) }
+.issue code { font:600 12px/1.4 Consolas,monospace; min-width:0 }
+.issue p { font-size:13px; margin-top:3px; white-space:pre-wrap }
+.issue small { display:block; margin-top:4px; color:#485670; font-size:12px }
+#preview { margin:16px; border-radius:10px; border:1px solid #e2eaf5; background:radial-gradient(circle at 7px 7px,#dbe6f3 1px,transparent 1.25px) 0 0/15px 15px #f3f7fc; padding:14px; min-height:180px; display:grid; place-items:center }
+#zoom { border:0; background:none; cursor:zoom-in; padding:0; min-width:0; min-height:0; max-width:100%; border-radius:5px; box-shadow:0 3px 16px #1e396a1c,0 0 0 1px #dfe6ef }
+#shot { display:block; max-width:100%; max-height:min(65vh,600px); border-radius:5px; object-fit:contain }
+#empty { color:var(--muted); max-width:360px; text-align:center; font-size:13px }
+footer { color:var(--muted); margin:17px 0 30px; font-size:12px; gap:10px }
+#viewer { width:min(96vw,2000px); max-width:none; height:94vh; height:94dvh; max-height:none; border:0; border-radius:14px; padding:0; background:#f1f5fa; color:var(--ink); overflow:hidden }
+#viewer[open] { display:flex; flex-direction:column }
+#viewer::backdrop { background:#0d1e39c4 }
+.viewerBar { padding:12px 16px; background:white; border-bottom:1px solid var(--line); gap:9px }
+#viewerTitle { flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#viewport { flex:1; min-height:0; overflow:auto; display:flex; padding:12px }
+#large { margin:auto; flex:none; max-width:100%; max-height:100%; object-fit:contain; box-shadow:0 3px 20px #1e396a1c }
+#viewport.actual #large { max-width:none; max-height:none }
+body:has(dialog[open]) { overflow:hidden }
+#invalid { margin:36px 0 }
+@media (max-width:940px) {
+  .intro { padding:20px; gap:15px }
+  dl { gap:13px } dl div { padding-left:13px; min-width:55px }
+  .work { grid-template-columns:255px 1fr; gap:12px }
+  .panelHead { padding:12px }
+  #steps button { gap:9px }
+  #preview { margin:12px; padding:9px }
+  #issues { margin:12px 12px 0 }
+  #expand span { display:none }
+  #expand { width:34px; padding:0 }
+}
+@media (max-width:760px) {
+  .nav { height:58px }
+  .brand { font-size:20px }
+  .brand svg { width:26px }
+  #local { display:none }
+  #lang { margin-left:auto }
+  .intro { align-items:stretch; flex-direction:column; padding:16px; margin:15px 0 }
+  dl { justify-content:space-between; gap:7px }
+  dl div { padding-left:12px; min-width:0; flex:1 }
+  dl div:first-child { border:none; padding-left:0 }
+  dd { font-size:22px }
+  .work { display:flex; flex-direction:column-reverse; align-items:stretch }
+  #steps { max-height:none }
+  #stepTitle { scroll-margin-top:20px }
+  #shot { max-height:54vh }
+  #preview { min-height:120px }
+  #views button { font-size:13px; padding:6px 10px }
+  .toolbar { gap:6px; margin-bottom:11px }
+  .dim { display:none }
+  #nextIssue { min-height:32px }
+  #stepName { font-size:15px }
+  .viewerBar { padding:10px; gap:6px }
+  .viewerBar button { padding:0 8px }
+  #viewerTitle { font-size:14px }
+}
+@media (max-width:410px) {
+  .line { gap:8px }
+  #views { gap:6px }
+  #views button { gap:5px }
+  h1 { font-size:21px }
+  .controls { gap:4px }
+  #expand { margin-left:0 }
+  #stepMeta { font-size:11px }
+}
+@media (forced-colors:active) {
+  button[aria-selected="true"],button[aria-current] { outline:2px solid Highlight; outline-offset:-3px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand">
+      <svg viewBox="0 0 38 38" aria-hidden="true"><path fill="#2463eb" d="M19 1 36 10 19 19 2 10Z"/><path fill="#1648cb" d="m2 14 15 8v15L2 29Z"/><path fill="#5aa7ff" d="m36 14-15 8v15l15-8Z"/><path d="m13 10 4 2 8-5" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.5" stroke-linecap="round"/></svg>
+      CarryCheck
+    </div>
+    <span id="version"></span>
+    <span id="local"></span>
+    <button id="lang" type="button"></button>
+  </div>
+</header>
+<main>
+  <noscript>Enable JavaScript to read this report. 请启用 JavaScript 查看报告。</noscript>
+  <p id="invalid" hidden></p>
+  <section id="report" hidden>
+    <div class="intro">
+      <div>
+        <div class="line"><h1 id="title"></h1><span id="status" class="badge"></span></div>
+        <p id="summary"></p>
+      </div>
+      <dl id="totals"></dl>
+    </div>
+    <div class="toolbar">
+      <div id="views" role="tablist"></div>
+      <button type="button" id="nextIssue">
+        <span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="work" id="panel" role="tabpanel">
+      <section class="panel" aria-labelledby="timeline">
+        <div class="panelHead line"><h2 id="timeline"></h2><span id="position" class="counter"></span></div>
+        <ol id="steps"></ol>
+      </section>
+      <section class="panel" aria-labelledby="stepName">
+        <div class="panelHead line">
+          <div id="stepTitle" aria-live="polite" aria-atomic="true">
+            <h2 id="stepName"></h2>
+            <p id="stepMeta"></p>
+          </div>
+          <div class="controls">
+            <button type="button" id="previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button type="button" id="next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+            <button id="expand" type="button" aria-haspopup="dialog" aria-controls="viewer">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span></span>
+            </button>
+          </div>
+        </div>
+        <div id="issues" role="region" tabindex="0" hidden></div>
+        <div id="preview">
+          <button id="zoom" type="button" aria-haspopup="dialog" aria-controls="viewer" hidden><img id="shot" alt=""></button>
+          <p id="empty" hidden></p>
+        </div>
+      </section>
+    </div>
+    <footer id="scope"></footer>
+  </section>
+</main>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+  <div class="viewerBar">
+    <h2 id="viewerTitle"></h2>
+    <button id="scale" type="button"></button>
+    <button id="close" type="button" autofocus></button>
+  </div>
+  <div id="viewport" tabindex="0"><img id="large" alt=""></div>
+</dialog>
+<script type="application/json" id="data">/* REPORT_DATA */</script>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  let zh = location.hash === '#zh' || (location.hash !== '#en' && navigator.language.startsWith('zh'));
+  const t = (cn, en) => zh ? cn : en;
+  const text = (id, value) => { $(id).textContent = value; };
+  function item(tag, label, cls) {
+    const el = document.createElement(tag);
+    if (label !== undefined) el.textContent = label;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function label(id, value) {
+    $(id).title = value;
+    $(id).setAttribute('aria-label', value);
+  }
+  const states = {
+    pass: ['通过', 'Passed'], fail: ['失败', 'Failed'],
+    warn: ['警告', 'Warning'], skip: ['跳过', 'Skipped']
+  };
+  const actions = {
+    load: ['打开页面', 'Load'], click: ['点击', 'Click'], visible: ['检查可见性', 'Visibility check'],
+    scroll: ['滚动', 'Scroll'], text: ['检查文本', 'Text check']
+  };
+  const tips = {
+    EMPTY_PAGE: ['检查首屏内容是否在截图前完成渲染。', 'Check whether the page finished rendering before capture.'],
+    HORIZONTAL_OVERFLOW: ['检查超出视口的固定宽度元素和长文本。', 'Look for fixed widths or unbroken text extending past the viewport.'],
+    BLOCKED_REQUEST: ['将依赖的远程资源随页面打包，改用相对路径。', 'Bundle external resources locally and reference them with relative paths.'],
+    BLOCKED_SOCKET: ['检查页面断网后是否仍需实时连接。', 'Check whether the offline page still relies on a live connection.'],
+    FAILED_REQUEST: ['核对资源路径、文件名大小写和浏览器控制台。', 'Check the asset path, filename case and browser console.'],
+    CONSOLE_ERROR: ['在本地重现该步骤，查看控制台中的首条错误。', 'Repeat this step locally and check the first console error.'],
+    PAGE_ERROR: ['在浏览器中重现该操作，定位未处理的脚本异常。', 'Repeat the action in a browser and trace the uncaught exception.'],
+    BROKEN_IMAGE: ['检查图片路径与格式，确认图片在交付包中。', 'Check the image path and format, and confirm the image is packaged.'],
+    LOAD_TIMEOUT: ['检查阻碍首屏加载的脚本和资源。', 'Check for scripts or assets holding up the initial load.'],
+    LOAD_FAILED: ['确认入口文件可读，并能直接在浏览器中打开。', 'Confirm that the entry file is readable and opens in a browser.'],
+    STEP_TIMEOUT: ['核对目标元素是否在当前屏幕尺寸下及时出现。', 'Check that the target appears in time at this screen size.'],
+    STEP_FAILED: ['在相同屏幕尺寸下重现操作，检查目标元素的状态。', 'Repeat the action at the same screen size and inspect the target state.'],
+    INSPECTION_FAILED: ['检查页面在采集结果时是否仍在跳转。', 'Check for navigation while results were being collected.'],
+    SCREENSHOT_FAILED: ['确认页面在截图时仍然打开且有响应。', 'Check that the page stays open and responsive during capture.'],
+    PAGE_CLOSED: ['检查上一步操作是否关闭了当前页面。', 'Check whether the preceding action closed the page.'],
+    VIEWPORT_FAILED: ['单独复测这个视口，并确认浏览器能启动。', 'Retest this viewport separately and verify that the browser starts.'],
+    RUN_TIMEOUT: ['缩小测试范围，定位耗时最长的步骤。', 'Rerun a smaller set of steps to isolate the delay.']
+  };
+  const localize = (dict, key, alt = '') => Object.hasOwn(dict, key) ? t(...dict[key]) : alt;
+  const state = s => localize(states, s, t('未知', 'Unknown'));
+  const action = s => localize(actions, s, t('操作', 'Action'));
+  const stepName = step => step.action === 'load' && step.name === 'Initial load'
+    ? t('首次打开', 'Initial load') : step.name || action(step.action);
+  const viewName = v => localize({Desktop:['桌面', 'Desktop'], Phone:['手机', 'Phone'], Mobile:['移动端','Mobile']}, v.name, v.name);
+  const dimensions = v => v.width + ' × ' + v.height;
+  const duration = ms => ms + ' ms';
+  const count = (n, cn, en) => n + t(' ' + cn, ' ' + en + (n === 1 ? '' : 's'));
+  const severity = steps => ['fail','warn','skip','pass'].find(s => steps.some(q => q.status === s)) || 'skip';
+  let data;
+  try {
+    data = JSON.parse($('data').textContent);
+    if (data.version !== 1 || !data.viewports.length) throw new Error();
+  } catch {
+    text('invalid', t('无法读取报告数据。', 'Unable to read report data.'));
+    $('invalid').hidden = false;
+    $('lang').hidden = true;
+    return;
+  }
+  const views = data.viewports;
+  const all = views.flatMap((v, vi) => v.steps.map((step, si) => ({vi, si, step})));
+  const findings = all.filter(({step}) => step.issues.length || ['fail','warn'].includes(step.status));
+  const total = s => all.filter(({step}) => step.status === s).length;
+  let vi = 0, si = 0;
+
+  function heading() {
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = 'CarryCheck · ' + t('浏览器测试报告', 'Browser test report');
+    text('title', t('浏览器测试报告', 'Browser test report'));
+    text('version', 'v' + data.appVersion);
+    text('local', t('离线报告', 'Offline report'));
+    text('lang', t('English', '中文'));
+    $('lang').lang = zh ? 'en' : 'zh-CN';
+    text('status', state(data.status));
+    $('status').dataset.state = data.status;
+    const ms = all.reduce((sum, {step}) => sum + step.ms, 0);
+    text('summary', [count(views.length, '个视口', 'viewport'), count(all.length, '个步骤', 'step'),
+      t('步骤总耗时 ', 'Combined step time ') + duration(ms)].join('  ·  '));
+    $('totals').replaceChildren();
+    for (const s of ['pass','fail','warn','skip']) {
+      const stat = item('div');
+      const value = item('dd', total(s));
+      if (total(s)) value.dataset.state = s;
+      stat.append(item('dt', s === 'warn' ? t('警告', 'Warnings') : state(s)), value);
+      $('totals').append(stat);
+    }
+    $('views').setAttribute('aria-label', t('视口', 'Viewports'));
+    $('nextIssue').querySelector('span').textContent = findings.length === 1
+      ? t('查看问题', 'Show issue') : t('下一个问题', 'Next issue');
+    $('nextIssue').hidden = !findings.length;
+    text('timeline', t('测试步骤', 'Test steps'));
+    label('previous', t('上一步', 'Previous step'));
+    label('next', t('下一步', 'Next step'));
+    label('expand', t('放大截图', 'Enlarge screenshot'));
+    label('zoom', t('放大截图', 'Enlarge screenshot'));
+    $('expand').querySelector('span').textContent = t('放大', 'Expand');
+    $('issues').setAttribute('aria-label', t('本步问题', 'Step findings'));
+    text('close', t('关闭', 'Close'));
+    text('scope', t('报告只涵盖本次测试的视口和操作。分享前请检查截图和诊断信息中是否有敏感内容。',
+      'Only the listed viewports and actions were tested. Check screenshots and diagnostics for sensitive content before sharing.'));
+  }
+  function device(phone) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', phone ? 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18h2'
+      : 'M3 4h18v13H3zM12 17v4m-4 0h8');
+    icon.append(path);
+    return icon;
+  }
+  function tabs() {
+    $('views').replaceChildren();
+    views.forEach((v, i) => {
+      const tab = item('button');
+      tab.type = 'button';
+      tab.id = 'tab' + i;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'panel');
+      const level = severity(v.steps);
+      const pin = item('span', undefined, 'pin');
+      pin.dataset.state = level;
+      pin.setAttribute('aria-hidden', 'true');
+      tab.setAttribute('aria-label', [viewName(v), dimensions(v), state(level)].join(' · '));
+      tab.append(device(v.width < v.height), item('span', viewName(v)), item('span', dimensions(v), 'dim'), pin);
+      tab.onclick = () => selectView(i, Math.min(si, Math.max(0, v.steps.length - 1)));
+      tab.onkeydown = e => {
+        const keys = {ArrowLeft:(i + views.length - 1) % views.length, ArrowRight:(i + 1) % views.length, Home:0, End:views.length - 1};
+        if (!Object.hasOwn(keys, e.key)) return;
+        e.preventDefault();
+        const other = $('tab' + keys[e.key]);
+        other.click();
+        other.focus();
+      };
+      $('views').append(tab);
+    });
+  }
+  function selectView(vIndex, sIndex) {
+    vi = vIndex;
+    views.forEach((_, i) => {
+      const tab = $('tab' + i);
+      tab.tabIndex = i === vi ? 0 : -1;
+      tab.setAttribute('aria-selected', String(i === vi));
+    });
+    $('panel').setAttribute('aria-labelledby', 'tab' + vi);
+    $('steps').replaceChildren();
+    views[vi].steps.forEach((step,i) => {
+      const li = item('li');
+      const btn = item('button');
+      btn.type = 'button';
+      btn.dataset.state = step.status;
+      const signal = item('span', undefined, 'signal');
+      signal.setAttribute('aria-hidden', 'true');
+      const copy = item('span', undefined, 'stepCopy');
+      const row = item('span', undefined, 'stepRow');
+      row.append(item('span', state(step.status)), item('span', action(step.action)), item('time', duration(step.ms)));
+      copy.append(item('span', stepName(step), 'stepTitle'), row);
+      btn.append(signal, copy);
+      btn.onclick = event => {
+        selectStep(i);
+        if (event.detail && matchMedia('(max-width:760px)').matches) {
+          $('stepTitle').scrollIntoView({block:'start'});
+        }
+      };
+      btn.onkeydown = e => {
+        if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const j = i + (e.key === 'ArrowDown' ? 1 : -1);
+        const next = $('steps').children[j]?.firstElementChild;
+        if (next) { next.focus(); next.click(); }
+      };
+      li.append(btn);
+      $('steps').append(li);
+    });
+    selectStep(sIndex);
+  }
+  function showIssues(issues) {
+    $('issues').replaceChildren();
+    $('issues').hidden = !issues.length;
+    for (const issue of issues) {
+      const row = item('div', undefined, 'issue');
+      const warning = issue.level === 'warning';
+      row.dataset.state = warning ? 'warn' : 'fail';
+      const title = item('h3', warning ? t('警告', 'Warning') : t('错误', 'Error'));
+      title.append(item('code', issue.code));
+      row.append(title);
+      if (issue.detail) row.append(item('p', issue.detail));
+      if (Object.hasOwn(tips, issue.code)) row.append(item('small', localize(tips, issue.code)));
+      $('issues').append(row);
+    }
+    $('issues').scrollTop = 0;
+  }
+  function empty(message) {
+    $('zoom').hidden = true;
+    $('expand').disabled = true;
+    $('shot').removeAttribute('src');
+    text('empty', message);
+    $('empty').hidden = false;
+  }
+  function selectStep(index) {
+    si = index;
+    const v = views[vi], step = v.steps[si];
+    text('position', (step ? si + 1 : 0) + ' / ' + v.steps.length);
+    $('previous').disabled = !step || si === 0;
+    $('next').disabled = !step || si >= v.steps.length - 1;
+    $('steps').querySelectorAll('button').forEach((btn,i) => {
+      if (i !== si) { btn.removeAttribute('aria-current'); return; }
+      btn.setAttribute('aria-current', 'step');
+      const box = $('steps').getBoundingClientRect(), rect = btn.getBoundingClientRect();
+      if (rect.top < box.top) $('steps').scrollTop += rect.top - box.top - 10;
+      else if (rect.bottom > box.bottom) $('steps').scrollTop += rect.bottom - box.bottom + 10;
+    });
+    text('stepName', step ? stepName(step) : t('暂无步骤', 'No steps'));
+    text('stepMeta', step ? [state(step.status), duration(step.ms), dimensions(v)].join('  ·  ') : dimensions(v));
+    showIssues(step?.issues || []);
+    if (!step?.screenshot?.startsWith('data:image/png;base64,')) {
+      empty(step?.status === 'skip' ? t('本步骤已跳过，没有截图。', 'This step was skipped. No screenshot was captured.')
+        : t('此步骤没有截图。', 'No screenshot for this step.'));
+      return;
+    }
+    $('empty').hidden = true;
+    $('zoom').hidden = false;
+    $('expand').disabled = false;
+    $('shot').alt = [viewName(v), stepName(step), t('截图', 'screenshot')].join(' · ');
+    $('shot').src = step.screenshot;
+  }
+  function scale(actual) {
+    $('viewport').classList.toggle('actual', actual);
+    text('scale', actual ? t('适应窗口', 'Fit to window') : t('原始尺寸', 'Actual size'));
+  }
+  function enlarge() {
+    if ($('expand').disabled) return;
+    text('viewerTitle', $('shot').alt);
+    $('large').alt = $('shot').alt;
+    $('large').src = $('shot').src;
+    scale(false);
+    $('viewer').showModal();
+  }
+  function draw() {
+    $('report').hidden = false;
+    heading();
+    tabs();
+    selectView(vi, si);
+  }
+  $('lang').onclick = () => { zh = !zh; draw(); };
+  $('previous').onclick = () => selectStep(si - 1);
+  $('next').onclick = () => selectStep(si + 1);
+  $('nextIssue').onclick = () => {
+    const match = findings.find(f => f.vi > vi || (f.vi === vi && f.si > si)) || findings[0];
+    selectView(match.vi, match.si);
+    if (!$('issues').hidden) $('issues').focus({preventScroll:true});
+    $('stepTitle').scrollIntoView({block:'nearest'});
+  };
+  $('shot').onerror = () => empty(t('无法显示截图。', 'Unable to display this screenshot.'));
+  $('expand').onclick = $('zoom').onclick = enlarge;
+  $('scale').onclick = () => scale(!$('viewport').classList.contains('actual'));
+  $('close').onclick = () => $('viewer').close();
+  $('viewer').onclose = () => $('large').removeAttribute('src');
+  draw();
+})();
+</script>
+</body>
+</html>

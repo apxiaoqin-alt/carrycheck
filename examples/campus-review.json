@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "viewports": [
+    {"name": "Desktop", "width": 1366, "height": 768},
+    {"name": "Phone", "width": 390, "height": 844}
+  ],
+  "steps": [
+    {"action": "click", "name": "Switch to dusk", "selector": "[data-time='dusk']"},
+    {"action": "visible", "name": "Verify dusk", "selector": "body.dusk [data-time='dusk'][aria-pressed='true']"},
+    {"action": "click", "name": "Return to daylight", "selector": "[data-time='day']"},
+    {"action": "visible", "name": "Verify daylight", "selector": "body:not(.dusk) [data-time='day'][aria-pressed='true']"}
+  ]
+}

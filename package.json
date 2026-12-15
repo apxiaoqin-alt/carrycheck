@@ -1,18 +1,22 @@
 {
   "name": "carrycheck",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Trace offline HTML, CSS, JavaScript and glTF dependencies before handing over a folder.",
   "type": "module",
   "license": "MIT",
   "engines": {"node": ">=20"},
   "exports": {".": "./src/audit.mjs", "./zip": "./src/zip.mjs"},
   "bin": {"carrycheck": "./bin/carrycheck.mjs"},
-  "files": ["src", "bin", "web", "scripts/build.mjs", "scripts/package-release.mjs", "examples/campus", "README.zh-CN.md", "docs"],
+  "files": ["src", "bin", "web", "scripts/build.mjs", "scripts/package-release.mjs", "examples/campus",
+    "examples/campus-review.json", "tools/README.md", "tools/review.py", "tools/smoke.py", "tools/runner.py",
+    "tools/review-report.html", "README.zh-CN.md", "docs"],
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.mjs",
     "package:offline": "node scripts/package-release.mjs",
-    "example": "node bin/carrycheck.mjs examples/campus --strict"
+    "example": "node bin/carrycheck.mjs examples/campus --strict",
+    "review": "python tools/review.py",
+    "review:demo": "python tools/review.py examples/campus/index.html --plan examples/campus-review.json --out review-output"
   },
   "keywords": ["html", "offline", "3d", "gltf", "asset-checker", "static-analysis", "cli"]
 }

@@ -51,6 +51,132 @@ class WebTest(unittest.TestCase):
             self.page.locator(button).click()
         return d.value.path().read_bytes()
 
+    def download_plan(self):
+        with self.page.expect_download() as download:
+            self.page.locator("#reviewDownload").click()
+        self.assertEqual(download.value.suggested_filename, "review-plan.json")
+        return json.loads(download.value.path().read_bytes())
+
+    def test_review_plan_is_local_and_independent_of_the_scan(self):
+        page = self.page
+        page.goto(HTML.as_uri())
+        page.locator("#review").wait_for()
+        page.set_input_files("#pickFile", {
+            "name": "private-source.html", "mimeType": "text/html",
+            "buffer": b'<script>window.fired=1</script><img src="private.jpg">',
+        })
+        page.locator("#detail").get_by_text("private-source.html").wait_for()
+        page.get_by_role("button", name="浏览器验收").click()
+        dialog = page.get_by_role("dialog", name="浏览器验收计划")
+        self.assertIn("可信网页", dialog.inner_text())
+        self.assertIn("python tools/review.py campus/index.html --plan review-plan.json --out review-output",
+                      dialog.inner_text())
+        self.assertEqual(dialog.locator('a[target="_blank"][rel~="noreferrer"][rel~="noopener"]')
+                         .get_attribute("href"), "https://github.com/apxiaoqin-alt/carrycheck/blob/main/tools/README.md")
+        desktop = {"name": "Desktop", "width": 1366, "height": 768}
+        phone = {"name": "Phone", "width": 390, "height": 844}
+        self.assertEqual(self.download_plan(), {"version": 1, "viewports": [desktop, phone], "steps": []})
+        page.locator("#reviewPhone").uncheck()
+        page.locator("#reviewCampus").click()
+        self.assertEqual(self.download_plan(), {
+            "version": 1, "viewports": [desktop], "steps": [
+                {"name": "切换至黄昏", "action": "click", "selector": "[data-time='dusk']"},
+                {"name": "确认黄昏模式", "action": "visible", "selector": "body.dusk [data-time='dusk'][aria-pressed='true']"},
+                {"name": "切换至白昼", "action": "click", "selector": "[data-time='day']"},
+                {"name": "确认白昼模式", "action": "visible", "selector": "body:not(.dusk) [data-time='day'][aria-pressed='true']"},
+            ],
+        })
+        self.assertIsNone(page.evaluate("window.fired"))
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator("#review").evaluate("el => el === document.activeElement"))
+        page.locator("#lang").click()
+        page.get_by_role("button", name="Browser checks").click()
+        self.assertIn("trusted pages", page.get_by_role("dialog").inner_text())
+        self.assertEqual(page.locator(".review-step").count(), 4)
+        page.locator("#reviewClear").click()
+        page.locator("#reviewUndo").click()
+        self.assertEqual(page.locator(".review-step").count(), 4)
+        page.locator("#reviewClear").click()
+        page.locator("#reviewPhone").check()
+        page.locator("#reviewDesktop").uncheck()
+        self.assertEqual(self.download_plan(), {"version": 1, "viewports": [phone], "steps": []})
+        page.locator("#reviewDesktop").check()
+        page.locator("#reviewCampus").click()
+        sample = json.loads((ROOT / "examples/campus-review.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.download_plan(), sample)
+
+    def test_review_step_editing_validation_and_order(self):
+        page = self.page
+        page.goto(HTML.as_uri() + "#en")
+        page.locator("#review").click()
+        page.locator("#reviewDesktop").uncheck()
+        page.locator("#reviewPhone").uncheck()
+        unexpected = []
+        page.on("download", lambda d: unexpected.append(d.suggested_filename))
+
+        def reject(selector):
+            page.locator("#reviewDownload").click()
+            self.assertEqual(page.locator(selector).get_attribute("aria-invalid"), "true")
+            self.assertTrue(page.locator(selector).evaluate("el => el === document.activeElement"))
+            self.assertFalse(unexpected)
+
+        reject("#reviewDesktop")
+        page.locator("#reviewDesktop").check()
+        page.locator("#reviewAdd").click()
+        for invalid in ("", " " * 5, "a" * 61, "abc\u200bdef"):
+            page.locator("[name=name]").fill(invalid)
+            reject("[name=name]")
+        name = '<img src=x onerror="window.fired=1">'
+        page.locator("[name=name]").fill("  " + name + "  ")
+        for invalid in ("", ">>", "body >> h1", "xpath=//h1", "h1:visible", "h1:has-text('hi')",
+                        "h1:is(:playwright-test)", "#", "x" * 301):
+            page.locator("[name=selector]").fill(invalid)
+            reject("[name=selector]")
+        page.locator("[name=selector]").fill("  h1  ")
+        page.locator("[name=action]").select_option("text")
+        for invalid in ("", " " * 5, "a" * 201):
+            page.locator("[name=text]").fill(invalid)
+            reject("[name=text]")
+        page.locator("[name=text]").fill("  Library  ")
+        page.locator("#reviewAdd").click()
+        steps = page.locator(".review-step")
+        steps.last.locator("[name=name]").fill("End")
+        steps.last.locator("[name=selector]").fill("footer")
+        steps.last.locator("[name=action]").select_option("scroll")
+        steps.last.locator("[data-edit=up]").click()
+        self.assertEqual(self.download_plan()["steps"], [
+            {"name": "End", "action": "scroll", "selector": "footer"},
+            {"name": name, "action": "text", "selector": "h1", "text": "Library"},
+        ])
+        self.assertFalse(page.locator("#reviewSteps img").count())
+        steps.first.locator("[data-edit=down]").click()
+        steps.last.locator("[data-edit=remove]").click()
+        steps.first.locator("[name=action]").select_option("visible")
+        self.assertTrue(steps.first.locator("[name=text]").is_hidden())
+        self.assertEqual(self.download_plan()["steps"], [{"name": name, "action": "visible", "selector": "h1"}])
+        for _ in range(7):
+            page.locator("#reviewAdd").click()
+        self.assertEqual(steps.count(), 8)
+        self.assertTrue(page.locator("#reviewAdd").is_disabled())
+        self.assertIsNone(page.evaluate("window.fired"))
+
+    def test_review_small_screens(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 520})
+        for language in ("zh", "en"):
+            page.goto(HTML.as_uri() + "#" + language)
+            page.reload()
+            page.locator("#review").click()
+            page.locator("#reviewCampus").click()
+            first = page.locator(".review-step").first
+            first.locator("[name=action]").select_option("text")
+            first.locator("[name=text]").fill("Dusk")
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+            self.assertTrue(page.locator("#reviewDialog,#reviewBody,.review-step").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth)"))
+            self.assertEqual(self.download_plan()["steps"][0]["text"], "Dusk")
+            page.keyboard.press("Escape")
+
     def test_sample_and_zip(self):
         page = self.page
         page.goto(HTML.as_uri())
